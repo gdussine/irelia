@@ -45,7 +45,8 @@ public class MatchService extends RateLimitedRiotService implements MatchAPI {
 	@Override
 	public CompletableFuture<List<String>> byPuuid(String puuid, MatchQuery query) {
 		TypeReference<List<String>> type = new TypeReference<List<String>>() {};
-		RiotRequest<List<String>> request = this.createAPIRequest(type, context.region(), BY_PUUID_URI+query.getQueryString(), puuid);
+		RiotRequest<List<String>> request = this.apiRequest(type, context.region(), BY_PUUID_URI, puuid)
+				.addQuery(query.parameters()).build();
 		return getRiotObject(request);
 	}
 

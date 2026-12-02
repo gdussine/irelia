@@ -25,14 +25,14 @@ public class AccountService extends RateLimitedRiotService implements AccountAPI
 
 	@Override
 	public CompletableFuture<Account> byRiotId(RiotId riotId) {
-		RiotRequest<Account> request = this.createAPIRequest(TYPE, context.region(), BY_RIOT_ID_URI,
+		RiotRequest<Account> request = this.createAPIRequest(TYPE, context.accountRegion(), BY_RIOT_ID_URI,
 				riotId.gameName(), riotId.tagLine());
 		return getRiotObject(request);
 	}
 
 	@Override
 	public CompletableFuture<Account> byPuuid(String puuid) {
-		RiotRequest<Account> request = this.createAPIRequest(TYPE, context.region(), BY_ID, puuid);
+		RiotRequest<Account> request = this.createAPIRequest(TYPE, context.accountRegion(), BY_ID, puuid);
 		return getRiotObject(request);
 	}
 }

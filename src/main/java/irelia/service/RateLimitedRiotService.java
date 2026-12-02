@@ -6,6 +6,7 @@ import irelia.core.IreliaContext;
 import irelia.core.Platform;
 import irelia.core.Region;
 import irelia.request.core.RiotRequest;
+import irelia.request.core.RiotRequestBuilder;
 import irelia.request.core.RiotRequestType;
 
 /**
@@ -19,13 +20,22 @@ public class RateLimitedRiotService extends RiotService {
 	}
 
 	protected <T> RiotRequest<T> createAPIRequest(TypeReference<T> type, Region region, String uri, Object... args) {
-		return requestBuilder(type).setRequestType(RiotRequestType.API).setPlatform(region)
-				.setURI(uri, args).build();
+		return apiRequest(type, region, uri, args).build();
 	}
 
 	protected <T> RiotRequest<T> createAPIRequest(TypeReference<T> type, Platform platform, String uri,
 			Object... args) {
-		return requestBuilder(type).setRequestType(RiotRequestType.API).setPlatform(platform)
-				.setURI(uri, args).build();
+		return apiRequest(type, platform, uri, args).build();
+	}
+
+	/** A request to complete before building, e.g. with query parameters ({@code addQuery}). */
+	protected <T> RiotRequestBuilder<T> apiRequest(TypeReference<T> type, Region region, String uri, Object... args) {
+		return requestBuilder(type).setRequestType(RiotRequestType.API).setPlatform(region).setURI(uri, args);
+	}
+
+	/** A request to complete before building, e.g. with query parameters ({@code addQuery}). */
+	protected <T> RiotRequestBuilder<T> apiRequest(TypeReference<T> type, Platform platform, String uri,
+			Object... args) {
+		return requestBuilder(type).setRequestType(RiotRequestType.API).setPlatform(platform).setURI(uri, args);
 	}
 }

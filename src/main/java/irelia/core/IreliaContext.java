@@ -18,8 +18,14 @@ public record IreliaContext(String key, Platform platform, Locale locale, Durati
 		this(key, platform, locale, DEFAULT_REQUEST_TIMEOUT, dispatcher);
 	}
 
+	/** The regional cluster of the platform, for match-v5. */
 	public Region region() {
 		return platform.getRegion();
+	}
+
+	/** The cluster for account-v1 (no {@code SEA} there). */
+	public Region accountRegion() {
+		return platform.getAccountRegion();
 	}
 
 	/** The locale as a DDragon language, e.g. "fr_FR". */

@@ -60,6 +60,18 @@ public class MatchQuery extends RiotRequestQuery{
         return this;
     }
 
+    /** The query parameters, null ones included (skipped by the request builder). */
+    public java.util.Map<String, Object> parameters() {
+        java.util.Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+        parameters.put("count", count);
+        parameters.put("start", start);
+        parameters.put("startTime", startTime);
+        parameters.put("endTime", endTime);
+        parameters.put("queue", queue);
+        parameters.put("type", type);
+        return parameters;
+    }
+
     public String getQueryString(){
         Object[] attr = {count, start, startTime, endTime, queue, type};
         String[] attrName = {"count", "start", "startTime", "endTime", "queue", "type"};

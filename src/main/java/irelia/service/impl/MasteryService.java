@@ -5,9 +5,8 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import irelia.core.IreliaContext;
 import irelia.api.MasteryAPI;
-import irelia.api.MasteryCountQuery;
+import irelia.core.IreliaContext;
 import irelia.data.ddragon.Champions;
 import irelia.data.mastery.ChampionMastery;
 import irelia.request.core.RiotRequest;
@@ -59,7 +58,8 @@ public class MasteryService extends RateLimitedRiotService implements MasteryAPI
     public CompletableFuture<List<ChampionMastery>> top(String puuid, int count) {
         TypeReference<List<ChampionMastery>> type = new TypeReference<>() {
         };
-        RiotRequest<List<ChampionMastery>> request = this.createAPIRequest(type, context.platform(), TOP_URI + new MasteryCountQuery(count).getQueryString(), puuid);
+        RiotRequest<List<ChampionMastery>> request = this.apiRequest(type, context.platform(), TOP_URI, puuid)
+                .addQuery("count", count).build();
         return getRiotObject(request);
     }
 

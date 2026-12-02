@@ -86,11 +86,10 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 	@Override
 	public CompletableFuture<List<LeagueEntry>> byQueue(LeagueQueueType queueType, LeagueTier tier, LeagueRank division,
 			int page) {
-		String param = "?start=%d".formatted(page);
 		TypeReference<List<LeagueEntry>> type = new TypeReference<List<LeagueEntry>>() {
 		};
-		RiotRequest<List<LeagueEntry>> request = this.createAPIRequest(type, context.platform(), BY_QUEUE_URI + param,
-				queueType, tier, division);
+		RiotRequest<List<LeagueEntry>> request = this.apiRequest(type, context.platform(), BY_QUEUE_URI,
+				queueType, tier, division).addQuery("page", page).build();
 		return getRiotObject(request);
 	}
 

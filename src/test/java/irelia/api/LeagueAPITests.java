@@ -1,6 +1,7 @@
 package irelia.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
@@ -69,6 +70,9 @@ public class LeagueAPITests {
         for (LeagueEntry gold3League : gold3Leagues) {
             assertLeague(LeagueTier.GOLD, LeagueQueueType.RANKED_SOLO_5x5, gold3League);
         }
+        List<LeagueEntry> firstPage = irelia.league()
+                .byQueue(LeagueQueueType.RANKED_SOLO_5x5, LeagueTier.GOLD, LeagueRank.III, 1).join();
+        assertNotEquals(firstPage.get(0).puuid(), gold3Leagues.get(0).puuid(), "pages 1 and 2 differ");
     }
 
     private void assertLeague(LeagueTier expectedTier, LeagueQueueType expectedType, LeagueList league) {
