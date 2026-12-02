@@ -9,6 +9,7 @@ build
 
 src/test/resources/*.properties
 src/main/resources/*.properties
+src/tools/resources/*.properties
 
 bin
 out

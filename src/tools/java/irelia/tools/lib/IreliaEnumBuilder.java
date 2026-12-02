@@ -18,7 +18,7 @@ import irelia.data.ddragon.ChampionInfo;
 public class IreliaEnumBuilder {
 
     private final String OUTPUT_PATH = "src/main/java/irelia/data/%s/%s.java";
-    private final String INPUT_PATH = "src/main/resources/template/%s.tmpl";
+    private final String INPUT_PATH = "src/tools/resources/template/%s.tmpl";
     private Irelia irelia;
 
     public IreliaEnumBuilder(Irelia irelia) {

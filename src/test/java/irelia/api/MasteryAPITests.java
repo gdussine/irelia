@@ -42,7 +42,7 @@ public class MasteryAPITests {
         assertEquals(3, masteries.size());
         assertEquals( Champions.Irelia.getKey(), masteries.get(0).getChampionId());
         assertEquals( Champions.Riven.getKey(), masteries.get(1).getChampionId());
-        assertEquals( Champions.Yasuo.getKey(), masteries.get(2).getChampionId());
+        assertEquals( Champions.Jax.getKey(), masteries.get(2).getChampionId());
     }
 
     @Test

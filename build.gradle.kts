@@ -1,7 +1,6 @@
 plugins{
     id("java")
     id("maven-publish")
-    id("application")
     id("com.github.ben-manes.versions") version "0.54.0"
 }
 
@@ -12,8 +11,35 @@ repositories{
     mavenCentral()
 }
 
-application {
+// Development tools (Launcher, enum generation): compiled against the library
+// but kept out of its jar and publication.
+val tools: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations[tools.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+configurations[tools.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
+
+tasks.register<JavaExec>("run") {
+    group = "application"
+    description = "Runs the development Launcher (tools source set)."
+    classpath = tools.runtimeClasspath
     mainClass.set("irelia.tools.Launcher")
+    workingDir = rootDir
+}
+
+tasks.register<JavaExec>("generateEnums") {
+    group = "tools"
+    description = "Regenerates Champions and QueueTypes from live data. -Ptargets=champions,queues"
+    classpath = tools.runtimeClasspath
+    mainClass.set("irelia.tools.EnumGenerator")
+    workingDir = rootDir
+    args = (findProperty("targets") as String?)?.split(",") ?: emptyList()
+}
+
+// Safety net: a local API key must never be packaged.
+tasks.jar {
+    exclude("**/secrets.properties")
 }
 
 publishing {
