@@ -7,17 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import irelia.IreliaExtension;
+import irelia.IreliaIntegrationTest;
 import irelia.core.Irelia;
 import irelia.data.account.Account;
 import irelia.data.ddragon.Champions;
 import irelia.data.mastery.ChampionMastery;
 
-@ExtendWith(IreliaExtension.class)
+@IreliaIntegrationTest
 public class MasteryAPITests {
 
     @ParameterizedTest

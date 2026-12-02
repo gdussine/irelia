@@ -5,13 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.List;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import irelia.IreliaExtension;
+import irelia.IreliaIntegrationTest;
 import irelia.core.Irelia;
 import irelia.data.account.Account;
 import irelia.data.league.LeagueEntry;
@@ -22,8 +20,7 @@ import irelia.data.league.LeagueRank;
 import irelia.data.league.LeagueTier;
 import irelia.data.summoner.Summoner;
 
-@Tag("APITest")
-@ExtendWith(IreliaExtension.class)
+@IreliaIntegrationTest
 public class LeagueAPITests {
 
     @ParameterizedTest
