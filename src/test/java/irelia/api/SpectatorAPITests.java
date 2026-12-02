@@ -18,11 +18,11 @@ public class SpectatorAPITests {
     @ValueSource(strings = {"Guillaume#TOP", "Soraka en Abaya#Heheh"})
     public void spectator(String riotId, Irelia irelia) {
         Account acc = irelia.account().byRiotId(riotId).join();
-        CurrentGameInfo info = irelia.spectator().byPuuid(acc.getPuuid()).join();
+        CurrentGameInfo info = irelia.spectator().byPuuid(acc.puuid()).join();
         if(info == null)
             return;
-        assertNotNull(info.getGameId());
-        assertFalse(info.getParticipants().get(0).isBot());
+        assertNotNull(info.gameId());
+        assertFalse(info.participants().get(0).bot());
     }
 
 }

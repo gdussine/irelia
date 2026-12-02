@@ -49,8 +49,8 @@ public class IreliaEnumBuilder {
 
     public void buildChampions() throws Exception {
         build("ddragon", "Champions", ChampionInfo.class,
-                () -> irelia.ddragon().getDDragon().join().getChampions(),
-                x -> "\n\t%s(%s,\"%s\")".formatted(x.getKey(), x.getValue().getKey(), x.getValue().getName()));
+                () -> irelia.ddragon().getDDragon().join().champions(),
+                x -> "\n\t%s(%s,\"%s\")".formatted(x.getKey(), x.getValue().key(), x.getValue().name()));
     }
 
     public void buildQueueTypes() throws Exception {
@@ -58,15 +58,15 @@ public class IreliaEnumBuilder {
                 () -> {
                     Map<String, QueueInfo> map = new HashMap<>();
                     irelia.community().queue().join().stream().forEach(x -> {
-                        if (x.getName().equals("Custom") || x.getGameSelectPriority() > 0) {
+                        if (x.name().equals("Custom") || x.gameSelectPriority() > 0) {
                             String key = "QUEUE_%s_%d".formatted(
-                                    x.getShortName().replace(" ", "_").replaceAll("[/\\(\\)\\:/]", "").toUpperCase(),
-                                    x.getId());
+                                    x.shortName().replace(" ", "_").replaceAll("[/\\(\\)\\:/]", "").toUpperCase(),
+                                    x.id());
                             map.put(key, x);
                         }
                     });
                     return map;
                 },
-                x -> "\n\t%s(%d,\"%s\")".formatted(x.getKey(), x.getValue().getId(), x.getValue().getName()));
+                x -> "\n\t%s(%d,\"%s\")".formatted(x.getKey(), x.getValue().id(), x.getValue().name()));
     }
 }

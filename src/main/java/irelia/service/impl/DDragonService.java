@@ -45,7 +45,7 @@ public class DDragonService extends RiotService implements DDragonAPI {
 			if (e != null)
 				this.log.warn("DDragon preloading failed: {}", e.getMessage());
 			else
-				this.log.debug("{} loaded DDragon version {}.", getName(), dragon.getVersion());
+				this.log.debug("{} loaded DDragon version {}.", getName(), dragon.version());
 		});
 	}
 
@@ -64,10 +64,10 @@ public class DDragonService extends RiotService implements DDragonAPI {
 	@Override
 	public CompletableFuture<byte[]> getProfileIcon(Integer iconId) {
 		return getDDragon().thenCompose(dragon -> {
-			IconInfo icon = dragon.getIcon(iconId);
+			IconInfo icon = dragon.icon(iconId);
 			if (icon == null)
 				return CompletableFuture.completedFuture(null);
-			return getData(this.createDDragonRequest(IMAGE, ICON_URI, dragon.getVersion(), icon.getImage().getFull()));
+			return getData(this.createDDragonRequest(IMAGE, ICON_URI, dragon.version(), icon.image().full()));
 		});
 	}
 
@@ -75,11 +75,11 @@ public class DDragonService extends RiotService implements DDragonAPI {
 	@Override
 	public CompletableFuture<byte[]> getChampionIcon(Champions champion) {
 		return getDDragon().thenCompose(dragon -> {
-			ChampionInfo info = dragon.getChampion(champion);
+			ChampionInfo info = dragon.champion(champion);
 			if (info == null)
 				return CompletableFuture.completedFuture(null);
-			return getData(this.createDDragonRequest(IMAGE, CHAMPION_ICON_URI, dragon.getVersion(),
-					info.getImage().getFull()));
+			return getData(this.createDDragonRequest(IMAGE, CHAMPION_ICON_URI, dragon.version(),
+					info.image().full()));
 		});
 	}
 
@@ -87,10 +87,10 @@ public class DDragonService extends RiotService implements DDragonAPI {
 	@Override
 	public CompletableFuture<byte[]> getChampionSplash(Champions champion, int skinId) {
 		return getDDragon().thenCompose(dragon -> {
-			ChampionInfo info = dragon.getChampion(champion);
+			ChampionInfo info = dragon.champion(champion);
 			if (info == null)
 				return CompletableFuture.completedFuture(null);
-			return getData(this.createDDragonRequest(IMAGE, CHAMPION_SPASH_URI, info.getId(), skinId));
+			return getData(this.createDDragonRequest(IMAGE, CHAMPION_SPASH_URI, info.id(), skinId));
 		});
 	}
 
@@ -114,6 +114,7 @@ public class DDragonService extends RiotService implements DDragonAPI {
 		return created;
 	}
 
+	/** Language, then latest version, then the three data files of that version in parallel. */
 	private CompletableFuture<DDragon> loadDDragon() {
 		TypeReference<List<String>> typeList = new TypeReference<List<String>>() {
 		};
@@ -123,41 +124,16 @@ public class DDragonService extends RiotService implements DDragonAPI {
 		};
 		TypeReference<DDragonObject<ItemInfo>> typeItem = new TypeReference<DDragonObject<ItemInfo>>() {
 		};
-		RiotRequest<List<String>> requestLanguage = this.createDDragonRequest(typeList, LANGUAGES_URI);
-		RiotRequest<List<String>> requestVersion = this.createDDragonRequest(typeList, VERSION_URI);
-		return getRiotObject(requestLanguage).thenApplyAsync(list -> {
-			DDragon result = new DDragon();
-			String ddragonLang = list.stream().filter(x -> x.contains(context.lang())).findAny()
-					.orElse("en_US");
-			result.setLang(ddragonLang);
-			return result;
-		}).thenComposeAsync(result -> {
-			return getRiotObject(requestVersion).thenApplyAsync(list -> {
-				String version = list.get(0);
-				result.setVersion(version);
-				return result;
-			});
-		}).thenComposeAsync(dragon -> {
-			RiotRequest<DDragonObject<ChampionInfo>> request = this.createDDragonRequest(typeChampion, CHAMPIONS_URI,
-					dragon.getVersion(), dragon.getLang());
-			return getRiotObject(request).thenApplyAsync(obj -> {
-				dragon.setChampions(obj.getData());
-				return dragon;
-			});
-		}).thenComposeAsync(dragon -> {
-			RiotRequest<DDragonObject<IconInfo>> request = this.createDDragonRequest(typeIcon, ICONS_URI,
-					dragon.getVersion(),
-					dragon.getLang());
-			return getRiotObject(request).thenApplyAsync(obj -> {
-				dragon.setIcons(obj.getData());
-				return dragon;
-			});
-		}).thenComposeAsync(dragon -> {
-			RiotRequest<DDragonObject<ItemInfo>> request = this.createDDragonRequest(typeItem,ITEMS_URI,dragon.getVersion(), dragon.getLang());
-			return getRiotObject(request).thenApplyAsync(obj ->{
-				dragon.setItems(obj.getData());
-				return dragon;
-			});
-		});
+		CompletableFuture<String> lang = getRiotObject(this.createDDragonRequest(typeList, LANGUAGES_URI))
+				.thenApply(list -> list.stream().filter(x -> x.contains(context.lang())).findAny().orElse("en_US"));
+		return lang.thenCompose(language -> getRiotObject(this.createDDragonRequest(typeList, VERSION_URI))
+				.thenCompose(versions -> {
+					String version = versions.get(0);
+					var champions = getRiotObject(this.createDDragonRequest(typeChampion, CHAMPIONS_URI, version, language));
+					var icons = getRiotObject(this.createDDragonRequest(typeIcon, ICONS_URI, version, language));
+					var items = getRiotObject(this.createDDragonRequest(typeItem, ITEMS_URI, version, language));
+					return CompletableFuture.allOf(champions, icons, items).thenApply(done -> new DDragon(version,
+							language, champions.join().data(), icons.join().data(), items.join().data()));
+				}));
 	}
 }

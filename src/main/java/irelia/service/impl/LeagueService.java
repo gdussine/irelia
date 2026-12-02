@@ -37,18 +37,18 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 
 	public CompletableFuture<LeagueEntry> soloQ(String puuid) {
 		return byPuuid(puuid).thenApply(list -> list.stream()
-				.filter(e -> e.getQueueType().equals(LeagueQueueType.RANKED_SOLO_5x5)).findAny().orElse(null));
+				.filter(e -> e.queueType() == LeagueQueueType.RANKED_SOLO_5x5).findAny().orElse(null));
 	}
 
 	public CompletableFuture<LeagueEntry> flexQ(String puuid) {
 		return byPuuid(puuid).thenApply(list -> list.stream()
-				.filter(e -> e.getQueueType().equals(LeagueQueueType.RANKED_FLEX_SR)).findAny().orElse(null));
+				.filter(e -> e.queueType() == LeagueQueueType.RANKED_FLEX_SR).findAny().orElse(null));
 	}
 
 	@Override
 	public CompletableFuture<LeagueEntry> teamQ(String puuid) {
 		return byPuuid(puuid).thenApply(list -> list.stream()
-				.filter(e -> e.getQueueType().equals(LeagueQueueType.RANKED_PREMADE_5x5)).findAny().orElse(null));
+				.filter(e -> e.queueType() == LeagueQueueType.RANKED_PREMADE_5x5).findAny().orElse(null));
 	}
 
 	@Override

@@ -7,7 +7,8 @@ public enum IreliaLogger {
 
     CORE("irelia.core.%s"),
     SERVICE( "irelia.service.%s"),
-    LIMITER("irelia.limiter.%s");
+    LIMITER("irelia.limiter.%s"),
+    MAPPER("irelia.mapper.%s");
 
 
     private String label;

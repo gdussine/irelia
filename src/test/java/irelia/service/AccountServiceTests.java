@@ -49,8 +49,8 @@ public class AccountServiceTests {
                 "{\"puuid\":\"abc\",\"gameName\":\"Some Name\",\"tagLine\":\"EUW\"}");
 
         Account account = future.get(1, TimeUnit.SECONDS);
-        assertEquals("abc", account.getPuuid());
-        assertEquals("Some Name#EUW", account.getRiotId());
+        assertEquals("abc", account.puuid());
+        assertEquals("Some Name#EUW", account.riotId());
     }
 
     @Test

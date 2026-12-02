@@ -14,11 +14,11 @@ public class StatusAPITests {
     @Test
     public void status( Irelia irelia){
         StatusPlatform status = irelia.status().platformData().join();
-        assertNotNull(status.getId());
-        assertNotNull(status.getName());
-        assertNotNull(status.getLocales());
-        assertNotNull(status.getMaintenances());
-        assertNotNull(status.getIncidents());
+        assertNotNull(status.id());
+        assertNotNull(status.name());
+        assertNotNull(status.locales());
+        assertNotNull(status.maintenances());
+        assertNotNull(status.incidents());
     }
 
 }
