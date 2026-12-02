@@ -21,13 +21,15 @@ gradle generateEnums             # regenerates Champions/QueueTypes (-Ptargets=c
 gradle publishToMavenLocal       # publishes io.gdussine:irelia to ~/.m2
 ```
 
+GitHub Actions (`.github/workflows/build.yml`) runs `gradle build compileToolsJava` on every push/PR (no key, so no integration tests). Record user-visible changes in `CHANGELOG.md`.
+
 Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `com.github.ben-manes.versions` plugin provides `gradle dependencyUpdates`.
 
 ## API key / tests
 
 - `ApiKey.load()` reads the key from the `RIOT_API_KEY` environment variable, or else from the classpath resource `secrets.properties` (property `apikey`, must start with `RGAPI`). Put it in `src/tools/resources/secrets.properties` (tools) and `src/test/resources/secrets.properties` (tests); all `*.properties` there are gitignored, and the jar task excludes `secrets.properties`.
-- Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), run by `gradle integrationTest` only. Annotate such a class with `@IreliaIntegrationTest` (tag `APITest` + `IreliaExtension`, which creates one started `Irelia` per test class and injects it as an `Irelia` method parameter); `test` excludes that tag. Without a valid key, `Irelia.start()` fails and every one of them fails. Riot occasionally answers 503 (e.g. champion rotations): rerun before suspecting the code.
-- Tests in `irelia.core`, `irelia.data`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed, `gradle test`), run against `irelia.request.dispatch.FakeTransport`.
+- Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), run by `gradle integrationTest` only. Annotate such a class with `@IreliaIntegrationTest` (tag `APITest` + `IreliaExtension`, which creates one started `Irelia` per test class and injects it as an `Irelia` method parameter); `test` excludes that tag. Without a valid key, `Irelia.start()` fails and every one of them fails. A test failing on a Riot 5xx (e.g. the frequent 503 on champion rotations) is reported as skipped by `IreliaExtension`, not failed.
+- Tests in `irelia` (root), `irelia.core`, `irelia.data`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed, `gradle test`), run against `irelia.request.dispatch.FakeTransport`.
 - `IreliaTestUtils.modelIsFull` reflectively asserts every component of a model record is non-null.
 
 ## Architecture
