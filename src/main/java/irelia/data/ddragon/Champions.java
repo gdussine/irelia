@@ -3,8 +3,6 @@ package irelia.data.ddragon;
 import java.util.HashMap;
 import java.util.Map;
 
-import irelia.core.Irelia;
-
 
 public enum Champions {
     
@@ -211,9 +209,5 @@ public enum Champions {
 	public static Champions getByKey(long key) {
         return keyMap.get(key);
     }
-
-	public ChampionInfo info(Irelia irelia) {
-		return irelia.ddragon().getDDragon().join().champion(this);
-	}
 
 }

@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.core.IreliaContext;
 import irelia.core.Platform;
 import irelia.core.Region;
 
@@ -22,7 +23,7 @@ public class RiotRequestBuilder<T> {
 	private String platform;
 	private RiotRequestType requestType;
 	private final String key;
-	private Duration timeout = Duration.ofSeconds(10);
+	private Duration timeout = IreliaContext.DEFAULT_REQUEST_TIMEOUT;
 	private TypeReference<T> type;
 	private String endpoint;
 	private final Map<String, String> query = new LinkedHashMap<>();

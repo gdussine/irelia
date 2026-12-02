@@ -8,7 +8,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 public class RiotRequest<T> {
 
 	private HttpRequest request;
-	private long startTime;
 	private TypeReference<T> type;
 	private String endpoint;
 	private RiotRequestType requestType;
@@ -16,7 +15,6 @@ public class RiotRequest<T> {
 
 	public RiotRequest(HttpRequest request, RiotRequestType requestType, TypeReference<T> type, String endpoint) {
 		this.request = request;
-		this.startTime = System.currentTimeMillis();
 		this.endpoint = endpoint;
 		this.type = type;
 		this.requestType = requestType;
@@ -37,10 +35,6 @@ public class RiotRequest<T> {
 
 	public TypeReference<T> getType() {
 		return type;
-	}
-
-	public long getStartTime() {
-		return startTime;
 	}
 
 	public String getEndpoint() {

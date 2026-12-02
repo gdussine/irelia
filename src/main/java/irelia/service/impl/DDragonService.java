@@ -54,12 +54,6 @@ public class DDragonService extends RiotService implements DDragonAPI {
 		cache.set(null);
 	}
 
-	/** @deprecated misspelled, use {@link #clearCache()}. */
-	@Deprecated
-	public void clearCahche() {
-		clearCache();
-	}
-
 	/** The icon image; {@code null} if the icon is unknown to DDragon. */
 	@Override
 	public CompletableFuture<byte[]> getProfileIcon(Integer iconId) {
