@@ -21,7 +21,7 @@ import irelia.data.mastery.ChampionMastery;
 public class MasteryAPITests {
 
     @ParameterizedTest
-    @ValueSource(strings = { "LaMaliceMaxHehe#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
+    @ValueSource(strings = { "Soraka en Abaya#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
     public void masteries(String riotId, Irelia irelia){
         Account account = irelia.account().byRiotId(riotId).join();
         List<ChampionMastery> masteries = irelia.mastery().byPuuid(account.getPuuid()).join();

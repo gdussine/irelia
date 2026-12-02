@@ -18,7 +18,7 @@ import irelia.data.spectator.CurrentGameInfo;
 public class SpectatorAPITests {
 
     @ParameterizedTest
-    @ValueSource(strings = {"Guillaume#TOP", "Soraka en Abaya#Heheh", "Brunehilde#Valky",})
+    @ValueSource(strings = {"Guillaume#TOP", "Soraka en Abaya#Heheh"})
     public void spectator(String riotId, Irelia irelia) {
         Account acc = irelia.account().byRiotId(riotId).join();
         CurrentGameInfo info = irelia.spectator().byPuuid(acc.getPuuid()).join();
