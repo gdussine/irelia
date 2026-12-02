@@ -1,9 +1,13 @@
 package irelia.service;
 
-import java.lang.reflect.Field;
+import java.util.List;
+
+import org.slf4j.Logger;
 
 import irelia.api.RiotAPI;
-import irelia.core.Irelia;
+import irelia.core.IreliaContext;
+import irelia.core.IreliaException;
+import irelia.core.IreliaLogger;
 import irelia.service.impl.AccountService;
 import irelia.service.impl.ChampionService;
 import irelia.service.impl.CommunityService;
@@ -13,47 +17,60 @@ import irelia.service.impl.MasteryService;
 import irelia.service.impl.MatchServices;
 import irelia.service.impl.SpectatorService;
 import irelia.service.impl.StatusService;
-import irelia.service.impl.SummonerService;;
+import irelia.service.impl.SummonerService;
 
 public class RiotServices implements RiotAPI {
 
-    private AccountService account;
-    private DDragonService ddragon;
-    private LeagueService league;
-    private SpectatorService spectator;
-    private SummonerService summoner;
-    private MatchServices match;
-    private StatusService status;
-    private CommunityService community;
-    private ChampionService champion;
-    private MasteryService mastery;
+    private final Logger log = IreliaLogger.SERVICE.logger(getClass());
 
-    public RiotServices(Irelia irelia) {
+    private final AccountService account;
+    private final DDragonService ddragon;
+    private final LeagueService league;
+    private final SpectatorService spectator;
+    private final SummonerService summoner;
+    private final MatchServices match;
+    private final StatusService status;
+    private final CommunityService community;
+    private final ChampionService champion;
+    private final MasteryService mastery;
 
-        for (Field f : getClass().getDeclaredFields())
-            try {
-                RiotService service = (RiotService) f.getType().getConstructor().newInstance();
-                service.setIrelia(irelia);
-                f.set(this, service);
-            } catch (Exception e) {
-            }
+    private final List<RiotService> all;
+
+    public RiotServices(IreliaContext context) {
+        this.account = new AccountService(context);
+        this.ddragon = new DDragonService(context);
+        this.league = new LeagueService(context);
+        this.spectator = new SpectatorService(context);
+        this.summoner = new SummonerService(context);
+        this.match = new MatchServices(context);
+        this.status = new StatusService(context);
+        this.community = new CommunityService(context);
+        this.champion = new ChampionService(context);
+        this.mastery = new MasteryService(context);
+        this.all = List.of(account, ddragon, league, spectator, summoner, match, status, community, champion,
+                mastery);
     }
 
-    public void start() {
-        for (Field f : getClass().getDeclaredFields())
+    /** Starts every service; the first failure stops the startup. */
+    public void start() throws IreliaException {
+        for (RiotService service : all) {
             try {
-                ((RiotService) f.get(this)).start();
-            } catch (Exception e) {
+                service.start();
+            } catch (RuntimeException e) {
+                throw IreliaException.failedStart(IreliaException.riotServiceFailedStart(service, e));
             }
+        }
     }
 
+    /** Stops every service, even if some of them fail. */
     public void stop() {
-        for (Field f : getClass().getDeclaredFields())
+        for (RiotService service : all) {
             try {
-                ((RiotService) f.get(this)).stop();
-            } catch (Exception e) {
+                service.stop();
+            } catch (RuntimeException e) {
+                log.warn(e.getMessage(), IreliaException.riotServiceFailedStop(service, e));
             }
-
+        }
     }
 
     public AccountService account() {
@@ -97,7 +114,5 @@ public class RiotServices implements RiotAPI {
     public MasteryService mastery() {
         return mastery;
     }
-
-    
 
 }

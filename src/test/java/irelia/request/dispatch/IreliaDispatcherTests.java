@@ -1,26 +1,18 @@
 package irelia.request.dispatch;
 
+import static irelia.request.dispatch.FakeTransport.await;
+import static irelia.request.dispatch.FakeTransport.limits;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
-import java.net.http.HttpClient.Version;
-import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BooleanSupplier;
-
-import javax.net.ssl.SSLSession;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
@@ -34,60 +26,6 @@ import irelia.request.core.RiotRequestType;
 
 @Tag("UnitTest")
 public class IreliaDispatcherTests {
-
-    /** Records the sent requests; the test answers them by hand. */
-    static class FakeTransport implements HttpTransport {
-        record Call(HttpRequest request, CompletableFuture<HttpResponse<byte[]>> response) {
-        }
-
-        final List<Call> calls = new CopyOnWriteArrayList<>();
-
-        @Override
-        public CompletableFuture<HttpResponse<byte[]>> send(HttpRequest request) {
-            CompletableFuture<HttpResponse<byte[]>> response = new CompletableFuture<>();
-            calls.add(new Call(request, response));
-            return response;
-        }
-
-        void answer(int index, int status, Map<String, String> headers) {
-            calls.get(index).response().complete(new FakeResponse(calls.get(index).request(), status, headers));
-        }
-    }
-
-    record FakeResponse(HttpRequest request, int statusCode, Map<String, String> rawHeaders)
-            implements HttpResponse<byte[]> {
-        @Override
-        public HttpHeaders headers() {
-            Map<String, List<String>> map = new HashMap<>();
-            rawHeaders.forEach((k, v) -> map.put(k, List.of(v)));
-            return HttpHeaders.of(map, (a, b) -> true);
-        }
-
-        @Override
-        public Optional<HttpResponse<byte[]>> previousResponse() {
-            return Optional.empty();
-        }
-
-        @Override
-        public byte[] body() {
-            return new byte[0];
-        }
-
-        @Override
-        public Optional<SSLSession> sslSession() {
-            return Optional.empty();
-        }
-
-        @Override
-        public URI uri() {
-            return request.uri();
-        }
-
-        @Override
-        public Version version() {
-            return Version.HTTP_2;
-        }
-    }
 
     private final FakeTransport transport = new FakeTransport();
     private final IreliaDispatcher dispatcher = new IreliaDispatcher(transport);
@@ -108,20 +46,6 @@ public class IreliaDispatcherTests {
                 .build();
         return new RiotRequest<>(http, RiotRequestType.DDRAGON, new TypeReference<String>() {
         }, "api/versions.json");
-    }
-
-    private static Map<String, String> limits(String app, String appCount, String method, String methodCount) {
-        return Map.of("x-app-rate-limit", app, "x-app-rate-limit-count", appCount,
-                "x-method-rate-limit", method, "x-method-rate-limit-count", methodCount);
-    }
-
-    private static void await(BooleanSupplier condition, long timeoutMs) throws InterruptedException {
-        long end = System.currentTimeMillis() + timeoutMs;
-        while (!condition.getAsBoolean()) {
-            if (System.currentTimeMillis() > end)
-                throw new AssertionError("condition not met in " + timeoutMs + " ms");
-            Thread.sleep(10);
-        }
     }
 
     @Test

@@ -11,7 +11,7 @@ import org.slf4j.Logger;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import irelia.core.Irelia;
+import irelia.core.IreliaContext;
 import irelia.core.IreliaException;
 import irelia.core.IreliaLogger;
 import irelia.request.core.RiotDataMapper;
@@ -28,17 +28,14 @@ public class RiotService {
 	private static final String RETRY_AFTER_HEADER = "Retry-After";
 	private static final long DEFAULT_RETRY_DELAY_MS = 1000;
 
-	protected Irelia irelia;
-	protected RiotDataMapper mapper;
-	protected Logger log;
+	protected final IreliaContext context;
+	protected final RiotDataMapper mapper;
+	protected final Logger log;
 
-	public RiotService() {
+	public RiotService(IreliaContext context) {
+		this.context = context;
 		this.mapper = new RiotDataMapper();
 		this.log = IreliaLogger.SERVICE.logger(getClass());
-	}
-
-	public void setIrelia(Irelia irelia) {
-		this.irelia = irelia;
 	}
 
 	public void start() {
@@ -53,8 +50,13 @@ public class RiotService {
 
 	}
 
+	/** A request builder carrying the key and the timeout of the context. */
+	protected <T> RiotRequestBuilder<T> requestBuilder(TypeReference<T> type) {
+		return new RiotRequestBuilder<T>(context.key(), type).setTimeout(context.requestTimeout());
+	}
+
 	protected <T> RiotRequest<T> createDDragonRequest(TypeReference<T> type, String uri, Object... args) {
-		return new RiotRequestBuilder<T>(irelia, type).setRequestType(RiotRequestType.DDRAGON).setURI(uri, args)
+		return requestBuilder(type).setRequestType(RiotRequestType.DDRAGON).setURI(uri, args)
 				.build();
 	}
 
@@ -64,7 +66,7 @@ public class RiotService {
 
 	protected <T> RiotRequest<T> createRawCommunityRequest(TypeReference<T> type, String uri, String lang,
 			Object... args) {
-		return new RiotRequestBuilder<T>(irelia, type).setRequestType(RiotRequestType.RAWCOMMUNITY)
+		return requestBuilder(type).setRequestType(RiotRequestType.RAWCOMMUNITY)
 				.setURI(uri, lang, args)
 				.build();
 	}
@@ -74,7 +76,7 @@ public class RiotService {
 	}
 
 	private <X> CompletableFuture<RiotResponse<X>> sendAsync(RiotRequest<X> request, int attempt) {
-		this.irelia.getDispatcher().submit(request);
+		this.context.dispatcher().submit(request);
 		return request.getFuture().thenCompose(response -> {
 			if (response.statusCode() == TOO_MANY_REQUESTS && attempt < MAX_RETRIES) {
 				long delay = retryAfterMillis(response);

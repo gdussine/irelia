@@ -24,18 +24,18 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 
 ## API key / tests
 
-- `Launcher` reads the key from a classpath resource `secrets.properties` with property `apikey` (must start with `RGAPI`). Put it in `src/main/resources/secrets.properties` or `src/test/resources/secrets.properties`; both are gitignored.
+- `ApiKey.load()` reads the key from the `RIOT_API_KEY` environment variable, or else from the classpath resource `secrets.properties` (property `apikey`, must start with `RGAPI`). Put it in `src/main/resources/secrets.properties` or `src/test/resources/secrets.properties`; both are gitignored.
 - Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), tagged `@Tag("APITest")`. `IreliaExtension` creates one started `Irelia` per test class and injects it as an `Irelia` method parameter. Without a valid key, `Irelia.start()` fails and every one of them fails.
-- Tests in `irelia.request` are unit tests (`@Tag("UnitTest")`, no key needed): `gradle test --tests "irelia.request.*"`.
+- Tests in `irelia.core`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed), run against `irelia.request.dispatch.FakeTransport`: `gradle test --tests "irelia.core.*" --tests "irelia.request.*" --tests "irelia.service.*"`.
 - `IreliaTestUtils.modelIsFull` reflectively asserts every `get*()` on a model is non-null.
 
 ## Architecture
 
-**Entry point:** `irelia.core.Irelia` (implements `irelia.api.RiotAPI`). Constructed with key + `Platform` (e.g. `EUW1`; each platform maps to a routing `Region`) + `Locale`. `start()` starts the services, then verifies connectivity via `status().platformData()`; `stop()` must be called to stop the dispatcher and the `HttpClient`.
+**Entry point:** `irelia.core.Irelia` (implements `irelia.api.RiotAPI`, `AutoCloseable`). Built with `Irelia.builder(key).platform(..).locale(..).requestTimeout(..).checkConnectionOnStart(..).transport(..).build()` (`new Irelia(key, platform, locale)` is a shortcut); the key is validated by `ApiKey`. Lifecycle `NEW -> RUNNING -> STOPPED`: `start()` starts the services and, by default, checks the key with `status().platformData()` (a failed start stays `NEW`); `stop()`/`close()` fails pending requests and closes the `HttpClient`; a stopped instance cannot be restarted.
 
 **Layers:**
 - `irelia.api.*` — public interfaces per Riot endpoint group (`AccountAPI`, `LeagueAPI`, …). Every method returns `CompletableFuture<T>`.
-- `irelia.service.impl.*` — implementations. `RiotServices` instantiates every field reflectively (no-arg constructor + `setIrelia`), so adding a service means adding a field + accessor there (and on `Irelia`/`RiotAPI` if public).
+- `irelia.service.impl.*` — implementations. Each service receives an `IreliaContext` (key, platform/region, locale/lang, request timeout, dispatcher) in its constructor and never sees `Irelia`. `RiotServices` constructs them explicitly, so adding a service means adding a field, its construction and accessor there (and on `Irelia`/`RiotAPI` if public). `DDragonService` caches DDragon lazily (shared future, cleared on failure) and only preloads it in background on `start()`.
   - `RiotService` base: non-rate-limited sources (DDragon, CommunityDragon, Developer) via `createDDragonRequest` / `createRawCommunityRequest`.
   - `RateLimitedRiotService`: Riot API services; use `createAPIRequest(type, Region|Platform, URI_FORMAT, args...)`. Use `Region` for regional routing (account, match) and `Platform` for platform routing (summoner, league, …).
   - `getRiotObject(request)` maps the response to the `TypeReference` type and **returns `null` on HTTP 404** (other errors propagate as `CompletionException` wrapping `RiotResponseException`). `getData`/`getString` return `null` on any error.
@@ -46,4 +46,4 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 
 ## Generated enums
 
-`irelia.data.ddragon.Champions` and `irelia.data.community.QueueTypes` are generated — don't hand-edit them. `irelia.tools.lib.IreliaEnumBuilder` fetches live data and fills `src/main/resources/template/*.tmpl` (`buildChampions()`, `buildQueueTypes()`); run it from `Launcher.main` (the call is commented out there) with the working directory at the repo root. Regenerate after a new LoL patch adds champions/queues.
+`irelia.data.ddragon.Champions` and `irelia.data.community.QueueTypes` are generated — don't hand-edit them. `irelia.tools.lib.IreliaEnumBuilder` fetches live data and fills `src/main/resources/template/*.tmpl` (`buildChampions()`, `buildQueueTypes()`); run it from `irelia.tools.Launcher.main` (the call is commented out there) with the working directory at the repo root. Regenerate after a new LoL patch adds champions/queues.

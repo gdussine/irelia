@@ -10,23 +10,23 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolutionException;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
+import irelia.core.ApiKey;
 import irelia.core.Irelia;
 import irelia.core.Platform;
-import irelia.tools.Launcher;
 
 public class IreliaExtension implements BeforeAllCallback, AfterAllCallback, ParameterResolver {
 
-    Launcher launcher;
+    Irelia irelia;
 
     @Override
     public void beforeAll(ExtensionContext context) throws Exception {
-        this.launcher = new Launcher(Platform.EUW1, Locale.FRANCE);
+        this.irelia = Irelia.builder(ApiKey.load()).platform(Platform.EUW1).locale(Locale.FRANCE).build().start();
 
     }
 
     @Override
     public void afterAll(ExtensionContext context) throws Exception {
-        this.launcher.close();
+        this.irelia.close();
 
     }
 
@@ -39,7 +39,7 @@ public class IreliaExtension implements BeforeAllCallback, AfterAllCallback, Par
     @Override
     public @Nullable Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext)
             throws ParameterResolutionException {
-                return launcher.getIrelia();
+        return irelia;
     }
 }
 

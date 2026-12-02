@@ -8,6 +8,8 @@ public class IreliaException extends RuntimeException{
     private static final String KEY_NOT_FOUND = "Riot API Key not found";
     private static final String KEY_ILLEGAL = "Illegal Riot API Key";
     private static final String FAILED_STOP = "%s failed to stop";
+    private static final String FAILED_SERVICE_START = "%s failed to start";
+    private static final String ALREADY_STOPPED = "Irelia is stopped and cannot be restarted: build a new instance";
     private static final String REQUEST_FAILED = "Fail to contact endpoint %s";
     private static final String STOPPED = "Irelia stopped before the request %s completed";
 
@@ -27,8 +29,16 @@ public class IreliaException extends RuntimeException{
         return new IreliaException(KEY_NOT_FOUND, cause);
     }
 
+      public static IreliaException alreadyStopped(){
+        return new IreliaException(ALREADY_STOPPED);
+    }
+
       public static IreliaException keyIllegal(){
         return new IreliaException(KEY_ILLEGAL);
+    }
+
+    public static IreliaException riotServiceFailedStart(RiotService service, Throwable cause){
+        return new IreliaException(FAILED_SERVICE_START.formatted(service.getName()), cause);
     }
 
     public static IreliaException riotServiceFailedStop(RiotService service, Throwable cause){

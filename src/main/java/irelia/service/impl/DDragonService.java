@@ -2,9 +2,11 @@ package irelia.service.impl;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.core.IreliaContext;
 import irelia.data.ddragon.ChampionInfo;
 import irelia.data.ddragon.Champions;
 import irelia.data.ddragon.DDragon;
@@ -16,6 +18,10 @@ import irelia.service.RiotService;
 
 public class DDragonService extends RiotService {
 
+	public DDragonService(IreliaContext context) {
+		super(context);
+	}
+
 	private final static String CHAMPIONS_URI = "cdn/%s/data/%s/champion.json";
 	private final static String ICONS_URI = "cdn/%s/data/%s/profileicon.json";
 	private final static String ITEMS_URI = "cdn/%s/data/%s/item.json";
@@ -25,60 +31,71 @@ public class DDragonService extends RiotService {
 	private final static String LANGUAGES_URI = "cdn/languages.json";
 	private final static String VERSION_URI = "api/versions.json";
 
-	private DDragon cachedDDragon;
+	// The loading (or loaded) DDragon, shared by every caller. Cleared if the loading fails.
+	private final AtomicReference<CompletableFuture<DDragon>> cache = new AtomicReference<>();
 
-	private DDragon getCachedDDragon() {
-		if (cachedDDragon == null)
-			cachedDDragon = getDDragon().join();
-		return cachedDDragon;
-	}
-
-	private void setCachedDDragon(DDragon cachedDDragon) {
-		this.cachedDDragon = cachedDDragon;
-	}
-
+	/** Starts loading DDragon in background, without blocking the startup. */
 	@Override
 	public void start() {
-		DDragon dragon = this.getDDragon().join();
-		this.log.debug("{} started in version {}.", getClass().getSimpleName(), dragon.getVersion());
+		this.getDDragon().whenComplete((dragon, e) -> {
+			if (e != null)
+				this.log.warn("DDragon preloading failed: {}", e.getMessage());
+			else
+				this.log.debug("{} loaded DDragon version {}.", getName(), dragon.getVersion());
+		});
 	}
 
+	public void clearCache() {
+		cache.set(null);
+	}
+
+	/** @deprecated misspelled, use {@link #clearCache()}. */
+	@Deprecated
 	public void clearCahche() {
-		cachedDDragon = null;
+		clearCache();
 	}
 
 	public CompletableFuture<byte[]> getProfileIcon(Integer iconId) {
-		String fullname = getCachedDDragon().getIcon(iconId).getImage().getFull();
 		TypeReference<byte[]> type = new TypeReference<byte[]>() {
 		};
-		RiotRequest<byte[]> request = this.createDDragonRequest(type, ICON_URI, getCachedDDragon().getVersion(),
-				fullname);
-		return getData(request);
+		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, ICON_URI,
+				dragon.getVersion(), dragon.getIcon(iconId).getImage().getFull())));
 	}
 
 	public CompletableFuture<byte[]> getChampionIcon(Champions champion) {
-		String fullname = getCachedDDragon().getChampion(champion).getImage().getFull();
 		TypeReference<byte[]> type = new TypeReference<byte[]>() {
 		};
-		RiotRequest<byte[]> request = this.createDDragonRequest(type, CHAMPION_ICON_URI,
-				getCachedDDragon().getVersion(), fullname);
-		return getData(request);
+		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, CHAMPION_ICON_URI,
+				dragon.getVersion(), dragon.getChampion(champion).getImage().getFull())));
 	}
 
 	public CompletableFuture<byte[]> getChampionSplash(Champions champion, int skinId) {
-		String fullname = getCachedDDragon().getChampion(champion).getId();
 		TypeReference<byte[]> type = new TypeReference<byte[]>() {
 		};
-		RiotRequest<byte[]> request = this.createDDragonRequest(type, CHAMPION_SPASH_URI, fullname, skinId);
-		return getData(request);
+		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, CHAMPION_SPASH_URI,
+				dragon.getChampion(champion).getId(), skinId)));
 	}
 
+	/** The DDragon data, loaded once and cached. Concurrent callers share the same loading. */
 	public CompletableFuture<DDragon> getDDragon() {
-		if (cachedDDragon != null) {
-			CompletableFuture<DDragon> futureDDragon = new CompletableFuture<DDragon>();
-			futureDDragon.complete(cachedDDragon);
-			return futureDDragon;
-		}
+		CompletableFuture<DDragon> current = cache.get();
+		if (current != null)
+			return current;
+		CompletableFuture<DDragon> created = new CompletableFuture<>();
+		if (!cache.compareAndSet(null, created))
+			return cache.get();
+		loadDDragon().whenComplete((dragon, e) -> {
+			if (e == null && dragon != null) {
+				created.complete(dragon);
+				return;
+			}
+			cache.compareAndSet(created, null); // let the next call try again
+			created.completeExceptionally(e != null ? e : new IllegalStateException("DDragon not found"));
+		});
+		return created;
+	}
+
+	private CompletableFuture<DDragon> loadDDragon() {
 		TypeReference<List<String>> typeList = new TypeReference<List<String>>() {
 		};
 		TypeReference<DDragonObject<ChampionInfo>> typeChampion = new TypeReference<DDragonObject<ChampionInfo>>() {
@@ -91,7 +108,7 @@ public class DDragonService extends RiotService {
 		RiotRequest<List<String>> requestVersion = this.createDDragonRequest(typeList, VERSION_URI);
 		return getRiotObject(requestLanguage).thenApplyAsync(list -> {
 			DDragon result = new DDragon();
-			String ddragonLang = list.stream().filter(x -> x.contains(irelia.getLang())).findAny()
+			String ddragonLang = list.stream().filter(x -> x.contains(context.lang())).findAny()
 					.orElse("en_US");
 			result.setLang(ddragonLang);
 			return result;
@@ -122,9 +139,6 @@ public class DDragonService extends RiotService {
 				dragon.setItems(obj.getData());
 				return dragon;
 			});
-		}).thenApply(dragon -> {
-			this.setCachedDDragon(dragon);
-			return dragon;
 		});
 	}
 }
