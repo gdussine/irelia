@@ -18,7 +18,7 @@ public class RiotDataMapper {
      * Riot adds fields and enum values without notice: they are ignored (logged once, unknown enum values become
      * {@code null}) instead of failing every request.
      */
-    private final ObjectMapper mapper = JsonMapper.builder()
+    private static final ObjectMapper MAPPER = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .enable(DeserializationFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
             .addHandler(UNKNOWN_PROPERTIES)
@@ -35,7 +35,7 @@ public class RiotDataMapper {
 
     private <T> T read(byte[] body, TypeReference<T> type, Object source) {
         try {
-            return mapper.readValue(body, type);
+            return MAPPER.readValue(body, type);
         } catch (IOException e) {
             throw IreliaException.unreadableResponse(source, type.getType().getTypeName(), e);
         }
