@@ -16,7 +16,8 @@ gradle compileJava               # compile only
 gradle test                      # all tests (hit the live Riot API, see below)
 gradle test --tests "irelia.api.AccountAPITests"
 gradle test --tests "irelia.api.AccountAPITests.existingAccount"
-gradle run                       # runs irelia.tools.Launcher.main
+gradle run                       # runs irelia.tools.Launcher.main (tools source set)
+gradle generateEnums             # regenerates Champions/QueueTypes (-Ptargets=champions,queues)
 gradle publishToMavenLocal       # publishes io.gdussine:irelia to ~/.m2
 ```
 
@@ -24,7 +25,7 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 
 ## API key / tests
 
-- `ApiKey.load()` reads the key from the `RIOT_API_KEY` environment variable, or else from the classpath resource `secrets.properties` (property `apikey`, must start with `RGAPI`). Put it in `src/main/resources/secrets.properties` or `src/test/resources/secrets.properties`; both are gitignored.
+- `ApiKey.load()` reads the key from the `RIOT_API_KEY` environment variable, or else from the classpath resource `secrets.properties` (property `apikey`, must start with `RGAPI`). Put it in `src/tools/resources/secrets.properties` (tools) and `src/test/resources/secrets.properties` (tests); all `*.properties` there are gitignored, and the jar task excludes `secrets.properties`.
 - Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), tagged `@Tag("APITest")`. `IreliaExtension` creates one started `Irelia` per test class and injects it as an `Irelia` method parameter. Without a valid key, `Irelia.start()` fails and every one of them fails.
 - Tests in `irelia.core`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed), run against `irelia.request.dispatch.FakeTransport`: `gradle test --tests "irelia.core.*" --tests "irelia.request.*" --tests "irelia.service.*"`.
 - `IreliaTestUtils.modelIsFull` reflectively asserts every `get*()` on a model is non-null.
@@ -44,6 +45,10 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 
 **Rate limiting (`irelia.request.dispatch.IreliaDispatcher`):** non-blocking. Every request goes through `dispatcher.submit()`; non-`API` requests are sent directly. `API` requests enter a FIFO lane per (host, endpoint); a lane sends its head as soon as both its method `RateLimiter` and the application `RateLimiter` of its host allow it (no thread waits on a response, many requests are in flight), otherwise it schedules a drain when the limit expires. `RateLimiter` does local sliding-window accounting (`RateWindow`, +`MARGIN_MS` per window): limits are unknown until the first response, so a single probe request goes first; each response re-syncs limits/counts from the `x-app-rate-limit*` / `x-method-rate-limit*` headers, and a 429 blocks the limiter (per `X-Rate-Limit-Type`) until `Retry-After`. `RiotService.sendAsync` additionally retries 429s (max 3). HTTP goes through the `HttpTransport` interface so the dispatcher is unit-tested with a fake transport. Every request future is always completed: network errors and `stop()` fail it with an `IreliaException`. Loggers come from `IreliaLogger` (`irelia.core.*`, `irelia.service.*`, `irelia.limiter.*` categories).
 
+## Tools source set
+
+`src/tools/` (Gradle source set `tools`, compiled against `main`) holds development-only code that is **not** in the published jar: `irelia.tools.Launcher` (`gradle run`), `irelia.tools.EnumGenerator` (`gradle generateEnums`), `IreliaEnumBuilder`, `SampleAccountProvider`, and the enum templates in `src/tools/resources/template/`. Library code in `src/main` must never depend on it.
+
 ## Generated enums
 
-`irelia.data.ddragon.Champions` and `irelia.data.community.QueueTypes` are generated — don't hand-edit them. `irelia.tools.lib.IreliaEnumBuilder` fetches live data and fills `src/main/resources/template/*.tmpl` (`buildChampions()`, `buildQueueTypes()`); run it from `irelia.tools.Launcher.main` (the call is commented out there) with the working directory at the repo root. Regenerate after a new LoL patch adds champions/queues.
+`irelia.data.ddragon.Champions` and `irelia.data.community.QueueTypes` are generated — don't hand-edit them. Regenerate them with `gradle generateEnums` (runs `IreliaEnumBuilder`, which fills `src/tools/resources/template/*.tmpl` and writes into `src/main/java/irelia/data/`) after a new LoL patch adds champions/queues.
