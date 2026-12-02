@@ -7,8 +7,10 @@
  * <li>completes with the requested value on success;</li>
  * <li>completes with {@code null} when the resource does not exist (HTTP 404: unknown account, player not in
  * game, champion never played...);</li>
- * <li>fails with a {@link irelia.request.exceptions.RiotResponseException} (see {@code getCode()}) on any other
- * HTTP error; 429 responses are retried before;</li>
+ * <li>fails with a {@link irelia.request.exceptions.RiotResponseException} on any other HTTP error (429
+ * responses are retried before). Its message names the status and the request; {@code getCode()} gives the raw
+ * status and {@code isRetryable()} tells a temporary failure (429, 5xx: retry later, e.g. after
+ * {@code getRetryAfter()}) from a definitive one (other 4xx);</li>
  * <li>fails with an {@link irelia.core.IreliaException} on a network error, a timeout, or when the
  * {@link irelia.core.Irelia} instance is stopped.</li>
  * </ul>
