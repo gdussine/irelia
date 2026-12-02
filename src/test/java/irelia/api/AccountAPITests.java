@@ -25,7 +25,7 @@ public class AccountAPITests {
         Account account2 = irelia.account().byRiotId(accountInfo[0], accountInfo[1]).join();
         checkAccount(account2, accountInfo[0], accountInfo[1]);
         assertEquals(account, account2);
-        Account account3 = irelia.account().byPuuid(account.getPuuid()).join();
+        Account account3 = irelia.account().byPuuid(account.puuid()).join();
         checkAccount(account3, accountInfo[0], accountInfo[1]);
         assertNotNull(account);
     }
@@ -52,10 +52,10 @@ public class AccountAPITests {
 
     private void checkAccount(Account account, String gameName, String tagLine) {
         assertNotNull(account);
-        assertNotNull(account.getPuuid());
-        assertEquals(gameName + "#" + tagLine, account.getRiotId());
-        assertEquals(gameName, account.getGameName());
-        assertEquals(tagLine, account.getTagLine());
+        assertNotNull(account.puuid());
+        assertEquals(gameName + "#" + tagLine, account.riotId());
+        assertEquals(gameName, account.gameName());
+        assertEquals(tagLine, account.tagLine());
     }
 
 }

@@ -213,7 +213,7 @@ public enum Champions {
     }
 
 	public ChampionInfo info(Irelia irelia) {
-		return irelia.ddragon().getDDragon().join().getChampion(this);
+		return irelia.ddragon().getDDragon().join().champion(this);
 	}
 
 }

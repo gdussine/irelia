@@ -27,14 +27,14 @@ public class LeagueAPITests {
     @ValueSource(strings = { "Soraka en Abaya#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
     public void rankedPlayer( String riotId, Irelia irelia) {
         Account account = irelia.account().byRiotId(riotId).join();
-        Summoner summoner = irelia.summoner().byPuuid(account.getPuuid()).join();
-        List<LeagueEntry> leagues = irelia.league().byPuuid(summoner.getPuuid()).join();
+        Summoner summoner = irelia.summoner().byPuuid(account.puuid()).join();
+        List<LeagueEntry> leagues = irelia.league().byPuuid(summoner.puuid()).join();
         int counter = 0;
-        LeagueEntry teamQ = irelia.league().teamQ(summoner.getPuuid()).join();
+        LeagueEntry teamQ = irelia.league().teamQ(summoner.puuid()).join();
         counter += (teamQ == null ? 0 : 1);
-        LeagueEntry soloQ = irelia.league().soloQ(summoner.getPuuid()).join();
+        LeagueEntry soloQ = irelia.league().soloQ(summoner.puuid()).join();
         counter += (soloQ == null ? 0 : 1);
-        LeagueEntry flexQ = irelia.league().flexQ(summoner.getPuuid()).join();
+        LeagueEntry flexQ = irelia.league().flexQ(summoner.puuid()).join();
         counter += (flexQ == null ? 0 : 1);
         assertLeagueObject(leagues);
         assertEquals(counter, leagues.size());
@@ -72,46 +72,46 @@ public class LeagueAPITests {
     }
 
     private void assertLeague(LeagueTier expectedTier, LeagueQueueType expectedType, LeagueList league) {
-        assertEquals(expectedTier, league.getTier());
-        assertEquals(expectedType, league.getQueue());
+        assertEquals(expectedTier, league.tier());
+        assertEquals(expectedType, league.queue());
     }
 
     private void assertLeagueObject(List<LeagueEntry> leagues) {
         for (LeagueEntry league : leagues) {
-            assertNotNull(league.getRank());
-            assertNotNull(league.getTier());
-            assertNotNull(league.getQueueType());
-            assertNotNull(league.getLeaguePoints());
-            assertNotNull(league.getWins());
-            assertNotNull(league.getLosses());
-            assertNotNull(league.isHotStreak());
-            assertNotNull(league.isVeteran());
-            assertNotNull(league.isFreshBlood());
-            assertNotNull(league.isFreshBlood());
-            assertNotNull(league.isInactive());
+            assertNotNull(league.rank());
+            assertNotNull(league.tier());
+            assertNotNull(league.queueType());
+            assertNotNull(league.leaguePoints());
+            assertNotNull(league.wins());
+            assertNotNull(league.losses());
+            assertNotNull(league.hotStreak());
+            assertNotNull(league.veteran());
+            assertNotNull(league.freshBlood());
+            assertNotNull(league.freshBlood());
+            assertNotNull(league.inactive());
         }
     }
 
     private void assertLeagueObject(LeagueList leagueList) {
-        for (LeagueItem league : leagueList.getEntries()) {
-            assertNotNull(league.getRank());
-            assertNotNull(leagueList.getTier());
-            assertNotNull(leagueList.getQueue());
-            assertNotNull(league.getLeaguePoints());
-            assertNotNull(league.getWins());
-            assertNotNull(league.getLosses());
-            assertNotNull(league.isHotStreak());
-            assertNotNull(league.isVeteran());
-            assertNotNull(league.isFreshBlood());
-            assertNotNull(league.isFreshBlood());
-            assertNotNull(league.isInactive());
+        for (LeagueItem league : leagueList.entries()) {
+            assertNotNull(league.rank());
+            assertNotNull(leagueList.tier());
+            assertNotNull(leagueList.queue());
+            assertNotNull(league.leaguePoints());
+            assertNotNull(league.wins());
+            assertNotNull(league.losses());
+            assertNotNull(league.hotStreak());
+            assertNotNull(league.veteran());
+            assertNotNull(league.freshBlood());
+            assertNotNull(league.freshBlood());
+            assertNotNull(league.inactive());
         }
     }
 
     private void assertLeague(LeagueTier expectedTier, LeagueQueueType expectedType, LeagueEntry league) {
 
-        assertEquals(expectedTier, league.getTier());
-        assertEquals(expectedType, league.getQueueType());
+        assertEquals(expectedTier, league.tier());
+        assertEquals(expectedType, league.queueType());
     }
 
 }

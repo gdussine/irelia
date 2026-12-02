@@ -17,12 +17,12 @@ public class SummonerAPITests {
     @ValueSource(strings = { "Soraka en Abaya#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
     public void summoner(String riotId,  Irelia irelia) {
         Account account = irelia.account().byRiotId(riotId).join();
-        Summoner summoner = irelia.summoner().byPuuid(account.getPuuid()).join();
+        Summoner summoner = irelia.summoner().byPuuid(account.puuid()).join();
         assertNotNull(summoner);
-        assertNotNull(summoner.getProfileIconId());
-        assertNotNull(summoner.getPuuid());
-        assertNotNull(summoner.getRevisionDate());
-        assertNotNull(summoner.getSummonerLevel());
+        assertNotNull(summoner.profileIconId());
+        assertNotNull(summoner.puuid());
+        assertNotNull(summoner.revisionDate());
+        assertNotNull(summoner.summonerLevel());
     }
 
 }
