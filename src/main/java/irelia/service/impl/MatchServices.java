@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.core.IreliaContext;
 import irelia.api.MatchAPI;
 import irelia.data.match.Match;
 import irelia.data.match.MatchQuery;
@@ -13,13 +14,17 @@ import irelia.service.RateLimitedRiotService;
 
 public class MatchServices extends  RateLimitedRiotService implements MatchAPI{
 
+	public MatchServices(IreliaContext context) {
+		super(context);
+	}
+
 
 	private final static String BY_PUUID_URI = "lol/match/v5/matches/by-puuid/%s/ids";
 	private final static String BY_ID_URI = "lol/match/v5/matches/%s";
 	
 	public CompletableFuture<List<String>> byPuuid(String puuid) {
 		TypeReference<List<String>> type = new TypeReference<List<String>>() {};
-		RiotRequest<List<String>> request = this.createAPIRequest(type, irelia.getRegion(), BY_PUUID_URI, puuid);
+		RiotRequest<List<String>> request = this.createAPIRequest(type, context.region(), BY_PUUID_URI, puuid);
 		return getRiotObject(request);
 	}
 
@@ -33,14 +38,14 @@ public class MatchServices extends  RateLimitedRiotService implements MatchAPI{
 
 	public CompletableFuture<Match> byId(String id){
 		TypeReference<Match> type = new TypeReference<Match>() {};
-		RiotRequest<Match> request = this.createAPIRequest(type, irelia.getRegion(), BY_ID_URI, id);
+		RiotRequest<Match> request = this.createAPIRequest(type, context.region(), BY_ID_URI, id);
 		return getRiotObject(request);
 	}
 
 	@Override
 	public CompletableFuture<List<String>> byPuuid(String puuid, MatchQuery query) {
 		TypeReference<List<String>> type = new TypeReference<List<String>>() {};
-		RiotRequest<List<String>> request = this.createAPIRequest(type, irelia.getRegion(), BY_PUUID_URI+query.getQueryString(), puuid);
+		RiotRequest<List<String>> request = this.createAPIRequest(type, context.region(), BY_PUUID_URI+query.getQueryString(), puuid);
 		return getRiotObject(request);
 	}
 

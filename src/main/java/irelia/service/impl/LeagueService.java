@@ -6,6 +6,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.core.IreliaContext;
 import irelia.api.LeagueAPI;
 import irelia.data.league.LeagueEntry;
 import irelia.data.league.LeagueList;
@@ -17,6 +18,10 @@ import irelia.service.RateLimitedRiotService;
 
 public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 
+	public LeagueService(IreliaContext context) {
+		super(context);
+	}
+
 	private final static String BY_PUUID_URI = "lol/league/v4/entries/by-puuid/%s";
 	private final static String BY_QUEUE_URI = "lol/league-exp/v4/entries/%s/%s/%s";
 	private final static String BY_LEAGUE_URI = "lol/league/v4/leagues/%s";
@@ -26,7 +31,7 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 	public CompletableFuture<List<LeagueEntry>> byPuuid(String puuid) {
 		TypeReference<List<LeagueEntry>> type = new TypeReference<List<LeagueEntry>>() {
 		};
-		RiotRequest<List<LeagueEntry>> request = this.createAPIRequest(type, irelia.getPlatform(), BY_PUUID_URI, puuid);
+		RiotRequest<List<LeagueEntry>> request = this.createAPIRequest(type, context.platform(), BY_PUUID_URI, puuid);
 		return getRiotObject(request);
 	}
 
@@ -64,7 +69,7 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 	public CompletableFuture<LeagueList> apexByQueue(LeagueQueueType queueType, LeagueTier tier) {
 		TypeReference<LeagueList> type = new TypeReference<LeagueList>() {
 		};
-		RiotRequest<LeagueList> request = this.createAPIRequest(type, irelia.getPlatform(), APEX_BY_QUEUE,
+		RiotRequest<LeagueList> request = this.createAPIRequest(type, context.platform(), APEX_BY_QUEUE,
 				tier.name().toLowerCase(), queueType);
 		return getRiotObject(request);
 
@@ -74,7 +79,7 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 	public CompletableFuture<LeagueList> byLeagueId(String leagueId) {
 		TypeReference<LeagueList> type = new TypeReference<LeagueList>() {
 		};
-		RiotRequest<LeagueList> request = this.createAPIRequest(type, irelia.getPlatform(), BY_LEAGUE_URI, leagueId);
+		RiotRequest<LeagueList> request = this.createAPIRequest(type, context.platform(), BY_LEAGUE_URI, leagueId);
 		return getRiotObject(request);
 	}
 
@@ -84,7 +89,7 @@ public class LeagueService extends RateLimitedRiotService implements LeagueAPI {
 		String param = "?start=%d".formatted(page);
 		TypeReference<List<LeagueEntry>> type = new TypeReference<List<LeagueEntry>>() {
 		};
-		RiotRequest<List<LeagueEntry>> request = this.createAPIRequest(type, irelia.getPlatform(), BY_QUEUE_URI + param,
+		RiotRequest<List<LeagueEntry>> request = this.createAPIRequest(type, context.platform(), BY_QUEUE_URI + param,
 				queueType, tier, division);
 		return getRiotObject(request);
 	}

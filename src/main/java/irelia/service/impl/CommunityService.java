@@ -5,11 +5,16 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.core.IreliaContext;
 import irelia.data.community.QueueInfo;
 import irelia.request.core.RiotRequest;
 import irelia.service.RiotService;
 
 public class CommunityService extends RiotService{
+
+	public CommunityService(IreliaContext context) {
+		super(context);
+	}
 
     private final static String QUEUE_JSON_URI = "plugins/rcp-be-lol-game-data/global/%s/v1/queues.json";
 

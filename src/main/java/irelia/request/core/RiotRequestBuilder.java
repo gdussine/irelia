@@ -8,7 +8,6 @@ import java.time.Duration;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import irelia.core.Irelia;
 import irelia.core.Platform;
 import irelia.core.Region;
 
@@ -19,12 +18,13 @@ public class RiotRequestBuilder<T> {
 	private String uri;
 	private String platform;
 	private RiotRequestType requestType;
-	private Irelia riot;
+	private final String key;
+	private Duration timeout = Duration.ofSeconds(10);
 	private TypeReference<T> type;
 	private String endpoint;
 
-	public RiotRequestBuilder(Irelia riot, TypeReference<T> type) {
-		this.riot = riot;
+	public RiotRequestBuilder(String key, TypeReference<T> type) {
+		this.key = key;
 		this.type = type;
 	}
 
@@ -48,6 +48,11 @@ public class RiotRequestBuilder<T> {
 		return this;
 	}
 
+	public RiotRequestBuilder<T> setTimeout(Duration timeout) {
+		this.timeout = timeout;
+		return this;
+	}
+
 	public RiotRequestBuilder<T> setPlatform(Platform platform) {
 		this.platform = platform.name().toLowerCase();
 		return this;
@@ -55,9 +60,9 @@ public class RiotRequestBuilder<T> {
 
 	public RiotRequest<T> build() {
 		URI urlString = URI.create(requestType.url(platform, this.uri));
-		HttpRequest.Builder request = HttpRequest.newBuilder().GET().uri(urlString).timeout(Duration.ofSeconds(10));
+		HttpRequest.Builder request = HttpRequest.newBuilder().GET().uri(urlString).timeout(timeout);
 		if (requestType.equals(RiotRequestType.API)) {
-			request.header(API_TOKEN_HEADER, riot.getKey());
+			request.header(API_TOKEN_HEADER, key);
 		}
 		return new RiotRequest<T>(request.build(), requestType, type, endpoint);
 	}
