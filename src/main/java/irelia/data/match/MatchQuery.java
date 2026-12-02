@@ -1,81 +1,68 @@
 package irelia.data.match;
 
-import irelia.data.community.QueueTypes;
-import irelia.request.core.RiotRequestQuery;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-public class MatchQuery extends RiotRequestQuery{
+import irelia.data.community.QueueTypes;
+
+/**
+ * Filters of a match history request; {@code null} means "Riot's default". Immutable: build it with the
+ * {@code with*} methods, e.g. {@code new MatchQuery().withQueue(QueueTypes.QUEUE_RANKED_SOLODUO_420).withCount(50)}.
+ *
+ * @param count     number of match ids, 0 to 100 (Riot's default: 20)
+ * @param start     number of most recent matches to skip
+ * @param startTime epoch timestamp in seconds
+ * @param endTime   epoch timestamp in seconds
+ */
+public record MatchQuery(Integer count, Integer start, Long startTime, Long endTime, QueueTypes queue, Type type) {
 
     public enum Type {
         ranked, normal, tourney, tutorial;
     }
 
-    private Integer count;
-    private Integer start;
-    private Long startTime;
-    private Long endTime;
-    private Long queue;
-    private Type type;
-
-    public MatchQuery(Integer count, Integer start, Long startTime, Long endTime, QueueTypes queue, Type type) {
-        this.setCount(count);
-        this.setStart(start);
-        this.setStartTime(startTime);
-        this.setEndTime(endTime);
-        this.setQueue(queue);
-        this.setType(type);
+    /** @throws IllegalArgumentException if {@code count} is not 0-100 or {@code start} is negative */
+    public MatchQuery {
+        if (count != null && (count < 0 || count > 100))
+            throw new IllegalArgumentException("count must be between 0 and 100: " + count);
+        if (start != null && start < 0)
+            throw new IllegalArgumentException("start must be positive: " + start);
     }
 
+    /** No filter. */
     public MatchQuery() {
-
+        this(null, null, null, null, null, null);
     }
 
-    public MatchQuery setCount(Integer count) {
-        this.count = count;
-        return this;
+    public MatchQuery withCount(int count) {
+        return new MatchQuery(count, start, startTime, endTime, queue, type);
     }
 
-    public MatchQuery setStart(Integer start) {
-        this.start = start;
-        return this;
+    public MatchQuery withStart(int start) {
+        return new MatchQuery(count, start, startTime, endTime, queue, type);
     }
 
-    public MatchQuery setStartTime(Long startTime) {
-        this.startTime = startTime;
-        return this;
+    /** Matches played between two epoch timestamps, in seconds. */
+    public MatchQuery withPeriod(long startTime, long endTime) {
+        return new MatchQuery(count, start, startTime, endTime, queue, type);
     }
 
-    public MatchQuery setEndTime(Long endTime) {
-        this.endTime = endTime;
-        return this;
+    public MatchQuery withQueue(QueueTypes queue) {
+        return new MatchQuery(count, start, startTime, endTime, queue, type);
     }
 
-    public MatchQuery setQueue(QueueTypes queue) {
-        this.queue = queue == null ? null : queue.getId();
-        ;
-        return this;
+    public MatchQuery withType(Type type) {
+        return new MatchQuery(count, start, startTime, endTime, queue, type);
     }
 
-    public MatchQuery setType(Type type) {
-        this.type = type;
-        return this;
-    }
-
-    /** The query parameters, null ones included (skipped by the request builder). */
-    public java.util.Map<String, Object> parameters() {
-        java.util.Map<String, Object> parameters = new java.util.LinkedHashMap<>();
+    /** The query parameters of the request, null ones included (skipped by the request builder). */
+    public Map<String, Object> parameters() {
+        Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("count", count);
         parameters.put("start", start);
         parameters.put("startTime", startTime);
         parameters.put("endTime", endTime);
-        parameters.put("queue", queue);
+        parameters.put("queue", queue == null ? null : queue.getId());
         parameters.put("type", type);
         return parameters;
     }
-
-    public String getQueryString(){
-        Object[] attr = {count, start, startTime, endTime, queue, type};
-        String[] attrName = {"count", "start", "startTime", "endTime", "queue", "type"};
-        return super.getQueryString(attrName,attr);
-    }
-
 }
