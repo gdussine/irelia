@@ -25,12 +25,13 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 ## API key / tests
 
 - `Launcher` reads the key from a classpath resource `secrets.properties` with property `apikey` (must start with `RGAPI`). Put it in `src/main/resources/secrets.properties` or `src/test/resources/secrets.properties`; both are gitignored.
-- All tests are integration tests against the real Riot API (EUW1, `Locale.FRANCE`). `IreliaExtension` creates one started `Irelia` per test class and injects it as an `Irelia` method parameter. Tests are tagged `@Tag("APITest")`. Without a valid key, `Irelia.start()` fails and every test fails.
+- Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), tagged `@Tag("APITest")`. `IreliaExtension` creates one started `Irelia` per test class and injects it as an `Irelia` method parameter. Without a valid key, `Irelia.start()` fails and every one of them fails.
+- Tests in `irelia.request` are unit tests (`@Tag("UnitTest")`, no key needed): `gradle test --tests "irelia.request.*"`.
 - `IreliaTestUtils.modelIsFull` reflectively asserts every `get*()` on a model is non-null.
 
 ## Architecture
 
-**Entry point:** `irelia.core.Irelia` (implements `irelia.api.RiotAPI`). Constructed with key + `Platform` (e.g. `EUW1`; each platform maps to a routing `Region`) + `Locale`. `start()` launches queues and services, then verifies connectivity via `status().platformData()`; `stop()` must be called to shut down executors and the `HttpClient`.
+**Entry point:** `irelia.core.Irelia` (implements `irelia.api.RiotAPI`). Constructed with key + `Platform` (e.g. `EUW1`; each platform maps to a routing `Region`) + `Locale`. `start()` starts the services, then verifies connectivity via `status().platformData()`; `stop()` must be called to stop the dispatcher and the `HttpClient`.
 
 **Layers:**
 - `irelia.api.*` — public interfaces per Riot endpoint group (`AccountAPI`, `LeagueAPI`, …). Every method returns `CompletableFuture<T>`.
@@ -41,8 +42,7 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 - `irelia.request.*` — request pipeline. `RiotRequestBuilder` URL-encodes format args into the URI template; the unformatted template string is the "endpoint" key used for per-method rate limiting. `RiotRequestType` holds base URLs; only `API` gets the `X-Riot-Token` header.
 - `irelia.data.*` — models, grouped by API. Recent convention (see `account`): a Jackson-deserialized `record XxxDTO` plus a domain class (`Account`) constructed from the DTO, which owns validation (e.g. Riot ID length / `#` checks throwing `IllegalArgumentException`).
 
-**Rate limiting (three chained queues):** a rate-limited request goes
-`IreliaMethodQueue` (one per endpoint, created lazily, auto-stops when idle and detaches from its service) → `IreliaAppQueue` (app-wide) → `IreliaHttpQueue` (actually sends). Each queue handles one request at a time, waits for its response, and updates `RiotRequestRates` from the `x-method-rate-limit*` / `x-app-rate-limit*` response headers; the next request is delayed by the scheduler accordingly. Non-rate-limited services put straight into the `IreliaHttpQueue`. Threads are managed by `IreliaQueueManager`. Loggers come from `IreliaLogger` (`irelia.core.*`, `irelia.service.*`, `irelia.limiter.*` categories).
+**Rate limiting (`irelia.request.dispatch.IreliaDispatcher`):** non-blocking. Every request goes through `dispatcher.submit()`; non-`API` requests are sent directly. `API` requests enter a FIFO lane per (host, endpoint); a lane sends its head as soon as both its method `RateLimiter` and the application `RateLimiter` of its host allow it (no thread waits on a response, many requests are in flight), otherwise it schedules a drain when the limit expires. `RateLimiter` does local sliding-window accounting (`RateWindow`, +`MARGIN_MS` per window): limits are unknown until the first response, so a single probe request goes first; each response re-syncs limits/counts from the `x-app-rate-limit*` / `x-method-rate-limit*` headers, and a 429 blocks the limiter (per `X-Rate-Limit-Type`) until `Retry-After`. `RiotService.sendAsync` additionally retries 429s (max 3). HTTP goes through the `HttpTransport` interface so the dispatcher is unit-tested with a fake transport. Every request future is always completed: network errors and `stop()` fail it with an `IreliaException`. Loggers come from `IreliaLogger` (`irelia.core.*`, `irelia.service.*`, `irelia.limiter.*` categories).
 
 ## Generated enums
 

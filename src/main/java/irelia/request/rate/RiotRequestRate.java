@@ -8,17 +8,18 @@ public class RiotRequestRate {
 
 	private int count, time;
 
-	private static final Pattern PATTERN = Pattern.compile("(\\d{1,5}):(\\d{1,5})");
+	// Whole value "count:seconds". Riot limits can be large (e.g. "1200000:600").
+	private static final Pattern PATTERN = Pattern.compile("(\\d{1,9}):(\\d{1,9})");
 
+	/** Parses "count:seconds"; an invalid value gives 0:0. */
 	public RiotRequestRate(String header) {
 		if (header != null) {
-			Matcher matcher = PATTERN.matcher(header);
-			if (matcher.find() && matcher.groupCount() == 2) {
+			Matcher matcher = PATTERN.matcher(header.trim());
+			if (matcher.matches()) {
 				this.count = Integer.parseInt(matcher.group(1));
 				this.time = Integer.parseInt(matcher.group(2));
 			}
 		}
-
 	}
 
 	public int getCount() {

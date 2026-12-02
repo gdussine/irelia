@@ -27,7 +27,7 @@ import irelia.data.summoner.Summoner;
 public class LeagueAPITests {
 
     @ParameterizedTest
-    @ValueSource(strings = { "LaMaliceMaxHehe#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
+    @ValueSource(strings = { "Soraka en Abaya#Heheh", "Guillaume#EUW", "Guillaume#TOP" })
     public void rankedPlayer( String riotId, Irelia irelia) {
         Account account = irelia.account().byRiotId(riotId).join();
         Summoner summoner = irelia.summoner().byPuuid(account.getPuuid()).join();

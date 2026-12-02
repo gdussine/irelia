@@ -3,6 +3,7 @@ package irelia.core;
 import java.net.http.HttpClient;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpClient.Version;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.concurrent.CompletionException;
@@ -10,9 +11,7 @@ import java.util.concurrent.CompletionException;
 import org.slf4j.Logger;
 
 import irelia.api.RiotAPI;
-import irelia.request.queue.IreliaAppQueue;
-import irelia.request.queue.IreliaHttpQueue;
-import irelia.request.queue.IreliaQueueManager;
+import irelia.request.dispatch.IreliaDispatcher;
 import irelia.service.RiotServices;
 import irelia.service.impl.AccountService;
 import irelia.service.impl.ChampionService;
@@ -37,22 +36,18 @@ public class Irelia implements RiotAPI {
 
 	private RiotServices services;
 
-	private IreliaAppQueue appQueue;
-	private IreliaHttpQueue httpQueue;
+	private IreliaDispatcher dispatcher;
 
 	private Logger log;
-	private IreliaQueueManager queueManager;
 
 	public Irelia(String key, Platform platform, Locale locale) {
 		this.key = key;
 		this.platform = platform;
 		this.region = platform.getRegion();
 		this.locale = locale;
-		this.appQueue = new IreliaAppQueue(this);
-		this.httpQueue = new IreliaHttpQueue(this);
-		this.queueManager = new IreliaQueueManager();
 		this.log = IreliaLogger.CORE.logger(getClass());
 		this.http = HttpClient.newBuilder().version(Version.HTTP_2).followRedirects(Redirect.NORMAL).build();
+		this.dispatcher = new IreliaDispatcher(request -> http.sendAsync(request, BodyHandlers.ofByteArray()));
 		this.services = new RiotServices(this);
 	}
 
@@ -61,8 +56,6 @@ public class Irelia implements RiotAPI {
 			this.log.warn("Irelia is already running.");
 			return this;
 		}
-		this.queueManager.start(httpQueue);
-		this.queueManager.start(appQueue);
 		this.services.start();
 		try {
 			this.status().platformData().join();
@@ -81,7 +74,7 @@ public class Irelia implements RiotAPI {
 		}
 		this.log.debug("Irelia stopping.");
 		this.services.stop();
-		this.queueManager.stop();
+		this.dispatcher.stop();
 		this.http.shutdown();
 		try {
 			if (!this.http.awaitTermination(Duration.ofSeconds(5)))
@@ -96,16 +89,8 @@ public class Irelia implements RiotAPI {
 		return running;
 	}
 
-	public IreliaHttpQueue getHttpQueue() {
-		return httpQueue;
-	}
-
-	public IreliaAppQueue getAppQueue() {
-		return appQueue;
-	}
-
-	public IreliaQueueManager getQueueManager() {
-		return queueManager;
+	public IreliaDispatcher getDispatcher() {
+		return dispatcher;
 	}
 
 	public String getKey() {

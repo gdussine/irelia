@@ -20,7 +20,6 @@ import irelia.request.core.RiotRequestBuilder;
 import irelia.request.core.RiotRequestType;
 import irelia.request.core.RiotResponse;
 import irelia.request.exceptions.RiotResponseException;
-import irelia.request.queue.IreliaQueue;
 
 public class RiotService {
 
@@ -36,10 +35,6 @@ public class RiotService {
 	public RiotService() {
 		this.mapper = new RiotDataMapper();
 		this.log = IreliaLogger.SERVICE.logger(getClass());
-	}
-
-	protected IreliaQueue getIreliaQueue(String endpoint) {
-		return this.irelia.getHttpQueue();
 	}
 
 	public void setIrelia(Irelia irelia) {
@@ -79,7 +74,7 @@ public class RiotService {
 	}
 
 	private <X> CompletableFuture<RiotResponse<X>> sendAsync(RiotRequest<X> request, int attempt) {
-		this.getIreliaQueue(request.getEndpoint()).put(request);
+		this.irelia.getDispatcher().submit(request);
 		return request.getFuture().thenCompose(response -> {
 			if (response.statusCode() == TOO_MANY_REQUESTS && attempt < MAX_RETRIES) {
 				long delay = retryAfterMillis(response);
