@@ -23,6 +23,14 @@ public class RiotRequest<T> {
 		this.future = new CompletableFuture<>();
 	}
 
+	/**
+	 * A request future can only be completed once: retrying needs a copy of the
+	 * request with a fresh future.
+	 */
+	public RiotRequest<T> retry() {
+		return new RiotRequest<>(request, requestType, type, endpoint);
+	}
+
 	public HttpRequest getRequest() {
 		return request;
 	}
