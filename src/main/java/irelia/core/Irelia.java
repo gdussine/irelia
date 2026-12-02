@@ -11,20 +11,20 @@ import java.util.concurrent.CompletionException;
 
 import org.slf4j.Logger;
 
+import irelia.api.AccountAPI;
+import irelia.api.ChampionAPI;
+import irelia.api.CommunityAPI;
+import irelia.api.DDragonAPI;
+import irelia.api.LeagueAPI;
+import irelia.api.MasteryAPI;
+import irelia.api.MatchAPI;
 import irelia.api.RiotAPI;
+import irelia.api.SpectatorAPI;
+import irelia.api.StatusAPI;
+import irelia.api.SummonerAPI;
 import irelia.request.dispatch.HttpTransport;
 import irelia.request.dispatch.IreliaDispatcher;
 import irelia.service.RiotServices;
-import irelia.service.impl.AccountService;
-import irelia.service.impl.ChampionService;
-import irelia.service.impl.CommunityService;
-import irelia.service.impl.DDragonService;
-import irelia.service.impl.LeagueService;
-import irelia.service.impl.MasteryService;
-import irelia.service.impl.MatchServices;
-import irelia.service.impl.SpectatorService;
-import irelia.service.impl.StatusService;
-import irelia.service.impl.SummonerService;
 
 /**
  * Entry point of the library.
@@ -231,51 +231,52 @@ public class Irelia implements RiotAPI, AutoCloseable {
 	}
 
 	@Override
-	public AccountService account() {
+	public AccountAPI account() {
 		return services.account();
 	}
 
 	@Override
-	public DDragonService ddragon() {
+	public DDragonAPI ddragon() {
 		return services.ddragon();
 	}
 
 	@Override
-	public LeagueService league() {
+	public LeagueAPI league() {
 		return services.league();
 	}
 
 	@Override
-	public SpectatorService spectator() {
+	public SpectatorAPI spectator() {
 		return services.spectator();
 	}
 
 	@Override
-	public SummonerService summoner() {
+	public SummonerAPI summoner() {
 		return services.summoner();
 	}
 
 	@Override
-	public MatchServices match() {
+	public MatchAPI match() {
 		return services.match();
 	}
 
 	@Override
-	public StatusService status() {
+	public StatusAPI status() {
 		return services.status();
 	}
 
-	public CommunityService community() {
+	@Override
+	public CommunityAPI community() {
 		return services.community();
 	}
 
 	@Override
-	public ChampionService champion() {
+	public ChampionAPI champion() {
 		return services.champion();
 	}
 
 	@Override
-	public MasteryService mastery() {
+	public MasteryAPI mastery() {
 		return services.mastery();
 	}
 

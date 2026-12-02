@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import irelia.api.DDragonAPI;
 import irelia.core.IreliaContext;
 import irelia.data.ddragon.ChampionInfo;
 import irelia.data.ddragon.Champions;
@@ -16,7 +17,7 @@ import irelia.data.ddragon.ItemInfo;
 import irelia.request.core.RiotRequest;
 import irelia.service.RiotService;
 
-public class DDragonService extends RiotService {
+public class DDragonService extends RiotService implements DDragonAPI {
 
 	public DDragonService(IreliaContext context) {
 		super(context);
@@ -30,6 +31,9 @@ public class DDragonService extends RiotService {
 	private final static String CHAMPION_SPASH_URI = "cdn/img/champion/splash/%s_%s.jpg";
 	private final static String LANGUAGES_URI = "cdn/languages.json";
 	private final static String VERSION_URI = "api/versions.json";
+
+	private final static TypeReference<byte[]> IMAGE = new TypeReference<byte[]>() {
+	};
 
 	// The loading (or loaded) DDragon, shared by every caller. Cleared if the loading fails.
 	private final AtomicReference<CompletableFuture<DDragon>> cache = new AtomicReference<>();
@@ -45,6 +49,7 @@ public class DDragonService extends RiotService {
 		});
 	}
 
+	@Override
 	public void clearCache() {
 		cache.set(null);
 	}
@@ -55,28 +60,42 @@ public class DDragonService extends RiotService {
 		clearCache();
 	}
 
+	/** The icon image; {@code null} if the icon is unknown to DDragon. */
+	@Override
 	public CompletableFuture<byte[]> getProfileIcon(Integer iconId) {
-		TypeReference<byte[]> type = new TypeReference<byte[]>() {
-		};
-		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, ICON_URI,
-				dragon.getVersion(), dragon.getIcon(iconId).getImage().getFull())));
+		return getDDragon().thenCompose(dragon -> {
+			IconInfo icon = dragon.getIcon(iconId);
+			if (icon == null)
+				return CompletableFuture.completedFuture(null);
+			return getData(this.createDDragonRequest(IMAGE, ICON_URI, dragon.getVersion(), icon.getImage().getFull()));
+		});
 	}
 
+	/** The champion square image; {@code null} if the champion is unknown to DDragon. */
+	@Override
 	public CompletableFuture<byte[]> getChampionIcon(Champions champion) {
-		TypeReference<byte[]> type = new TypeReference<byte[]>() {
-		};
-		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, CHAMPION_ICON_URI,
-				dragon.getVersion(), dragon.getChampion(champion).getImage().getFull())));
+		return getDDragon().thenCompose(dragon -> {
+			ChampionInfo info = dragon.getChampion(champion);
+			if (info == null)
+				return CompletableFuture.completedFuture(null);
+			return getData(this.createDDragonRequest(IMAGE, CHAMPION_ICON_URI, dragon.getVersion(),
+					info.getImage().getFull()));
+		});
 	}
 
+	/** The skin splash art; {@code null} if the champion is unknown to DDragon. */
+	@Override
 	public CompletableFuture<byte[]> getChampionSplash(Champions champion, int skinId) {
-		TypeReference<byte[]> type = new TypeReference<byte[]>() {
-		};
-		return getDDragon().thenCompose(dragon -> getData(this.createDDragonRequest(type, CHAMPION_SPASH_URI,
-				dragon.getChampion(champion).getId(), skinId)));
+		return getDDragon().thenCompose(dragon -> {
+			ChampionInfo info = dragon.getChampion(champion);
+			if (info == null)
+				return CompletableFuture.completedFuture(null);
+			return getData(this.createDDragonRequest(IMAGE, CHAMPION_SPASH_URI, info.getId(), skinId));
+		});
 	}
 
 	/** The DDragon data, loaded once and cached. Concurrent callers share the same loading. */
+	@Override
 	public CompletableFuture<DDragon> getDDragon() {
 		CompletableFuture<DDragon> current = cache.get();
 		if (current != null)

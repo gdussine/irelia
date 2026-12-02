@@ -14,7 +14,7 @@ import irelia.service.impl.CommunityService;
 import irelia.service.impl.DDragonService;
 import irelia.service.impl.LeagueService;
 import irelia.service.impl.MasteryService;
-import irelia.service.impl.MatchServices;
+import irelia.service.impl.MatchService;
 import irelia.service.impl.SpectatorService;
 import irelia.service.impl.StatusService;
 import irelia.service.impl.SummonerService;
@@ -28,7 +28,7 @@ public class RiotServices implements RiotAPI {
     private final LeagueService league;
     private final SpectatorService spectator;
     private final SummonerService summoner;
-    private final MatchServices match;
+    private final MatchService match;
     private final StatusService status;
     private final CommunityService community;
     private final ChampionService champion;
@@ -42,7 +42,7 @@ public class RiotServices implements RiotAPI {
         this.league = new LeagueService(context);
         this.spectator = new SpectatorService(context);
         this.summoner = new SummonerService(context);
-        this.match = new MatchServices(context);
+        this.match = new MatchService(context);
         this.status = new StatusService(context);
         this.community = new CommunityService(context);
         this.champion = new ChampionService(context);
@@ -73,34 +73,42 @@ public class RiotServices implements RiotAPI {
         }
     }
 
+    @Override
     public AccountService account() {
         return account;
     }
 
+    @Override
     public DDragonService ddragon() {
         return ddragon;
     }
 
+    @Override
     public LeagueService league() {
         return league;
     }
 
+    @Override
     public SpectatorService spectator() {
         return spectator;
     }
 
+    @Override
     public SummonerService summoner() {
         return summoner;
     }
 
-    public MatchServices match() {
+    @Override
+    public MatchService match() {
         return match;
     }
 
+    @Override
     public StatusService status() {
         return status;
     }
 
+    @Override
     public CommunityService community() {
         return community;
     }
