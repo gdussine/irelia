@@ -1,6 +1,5 @@
 package irelia.service;
 
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
@@ -23,6 +22,7 @@ import irelia.request.exceptions.RiotResponseException;
 
 public class RiotService {
 
+	private static final int NOT_FOUND = 404;
 	private static final int TOO_MANY_REQUESTS = 429;
 	private static final int MAX_RETRIES = 3;
 	private static final String RETRY_AFTER_HEADER = "Retry-After";
@@ -103,36 +103,28 @@ public class RiotService {
 		}
 	}
 
+	/**
+	 * The response mapped to the request type; {@code null} if the resource does not exist (404). Any other
+	 * error fails the future ({@link RiotResponseException} for an HTTP error, {@link IreliaException} otherwise).
+	 */
 	public <X> CompletableFuture<X> getRiotObject(RiotRequest<X> request) {
-		return this.sendAsync(request)
-				.thenApply(response -> mapper.asRiotDTO(response))
-				.handle((riotObject, ex) -> {
-					if (ex == null)
-						return riotObject;
-					Throwable root = ex.getCause() != null ? ex.getCause() : ex;
-					if (root instanceof RiotResponseException && ((RiotResponseException) root).getCode() == 404)
-						return null;
-					else
-						throw new CompletionException(root);
-				});
+		return nullIfNotFound(this.sendAsync(request).thenApply(response -> mapper.asRiotDTO(response)));
 	}
 
+	/** The raw response body; same error rules as {@link #getRiotObject(RiotRequest)}. */
 	public CompletableFuture<byte[]> getData(RiotRequest<byte[]> request) {
-		return this.sendAsync(request).thenApply(response -> mapper.asBytes(response))
-				.handle((data, ex) -> {
-					if (ex != null)
-						return null;
-					return data;
-				});
+		return nullIfNotFound(this.sendAsync(request).thenApply(response -> mapper.asBytes(response)));
 	}
 
-	public CompletableFuture<String> getString(RiotRequest<byte[]> request){
-		return this.sendAsync(request).thenApply(response -> new String(mapper.asBytes(response), StandardCharsets.UTF_8))
-			.handle((data,ex) ->{
-				if(ex != null)
-					return null; 
-				return data;
-			});
+	private static <X> CompletableFuture<X> nullIfNotFound(CompletableFuture<X> future) {
+		return future.handle((value, ex) -> {
+			if (ex == null)
+				return value;
+			Throwable root = ex instanceof CompletionException && ex.getCause() != null ? ex.getCause() : ex;
+			if (root instanceof RiotResponseException riot && riot.getCode() == NOT_FOUND)
+				return null;
+			throw root instanceof CompletionException completion ? completion : new CompletionException(root);
+		});
 	}
 
 }

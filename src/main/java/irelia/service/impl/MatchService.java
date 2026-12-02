@@ -5,16 +5,16 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
-import irelia.core.IreliaContext;
 import irelia.api.MatchAPI;
+import irelia.core.IreliaContext;
 import irelia.data.match.Match;
 import irelia.data.match.MatchQuery;
 import irelia.request.core.RiotRequest;
 import irelia.service.RateLimitedRiotService;
 
-public class MatchServices extends  RateLimitedRiotService implements MatchAPI{
+public class MatchService extends RateLimitedRiotService implements MatchAPI {
 
-	public MatchServices(IreliaContext context) {
+	public MatchService(IreliaContext context) {
 		super(context);
 	}
 

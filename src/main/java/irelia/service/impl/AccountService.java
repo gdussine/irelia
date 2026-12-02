@@ -20,9 +20,6 @@ public class AccountService extends RateLimitedRiotService implements AccountAPI
 	private TypeReference<AccountDTO> type = new TypeReference<AccountDTO>() {
 	};
 
-	private TypeReference<byte[]> b = new TypeReference<byte[]>() {
-	};
-
 	private final static String BY_RIOT_ID_URI = "riot/account/v1/accounts/by-riot-id/%s/%s";
 	private final static String BY_ID = "riot/account/v1/accounts/by-puuid/%s";
 
@@ -33,11 +30,10 @@ public class AccountService extends RateLimitedRiotService implements AccountAPI
 		return byRiotId(temp.getGameName(), temp.getTagLine());
 	}
 
+	@Override
 	public CompletableFuture<Account> byRiotId(String gameName, String tagLine) {
 		Account temp = new Account(null, gameName, tagLine);
 		RiotRequest<AccountDTO> request = this.createAPIRequest(type, context.region(), BY_RIOT_ID_URI,
-				temp.getGameName(), temp.getTagLine());
-		RiotRequest<byte[]> request2 = this.createAPIRequest(b, context.region(), BY_RIOT_ID_URI,
 				temp.getGameName(), temp.getTagLine());
 		return getRiotObject(request).thenApply(x -> x == null ? null : new Account(x));
 	}

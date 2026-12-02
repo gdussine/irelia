@@ -1,8 +1,9 @@
 package irelia.api;
 
-import irelia.service.impl.DDragonService;
-import irelia.service.impl.MatchServices;
-
+/**
+ * Every API of the library, one accessor per endpoint group. See the {@link irelia.api package documentation}
+ * for the completion rules shared by all the methods.
+ */
 public interface RiotAPI {
 
     public AccountAPI account();
@@ -19,12 +20,10 @@ public interface RiotAPI {
 
     public SpectatorAPI spectator();
 
-    public MatchServices match();
+    public MatchAPI match();
 
-    public DDragonService ddragon();
+    public DDragonAPI ddragon();
 
-
-
-
+    public CommunityAPI community();
 
 }

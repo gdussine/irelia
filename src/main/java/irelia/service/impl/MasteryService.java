@@ -34,7 +34,7 @@ public class MasteryService extends RateLimitedRiotService implements MasteryAPI
     }
 
     @Override
-    public CompletableFuture<ChampionMastery> byChampion(String puuid, Long championId) {
+    public CompletableFuture<ChampionMastery> byChampion(String puuid, long championId) {
         TypeReference<ChampionMastery> type = new TypeReference<ChampionMastery>() {
         };
         RiotRequest<ChampionMastery> request = this.createAPIRequest(type, context.platform(), BY_CHAMPION_URI, puuid,
@@ -44,11 +44,7 @@ public class MasteryService extends RateLimitedRiotService implements MasteryAPI
 
     @Override
     public CompletableFuture<ChampionMastery> byChampion(String puuid, Champions champion) {
-        TypeReference<ChampionMastery> type = new TypeReference<ChampionMastery>() {
-        };
-        RiotRequest<ChampionMastery> request = this.createAPIRequest(type, context.platform(), BY_CHAMPION_URI, puuid,
-                champion.getKey());
-        return getRiotObject(request);
+        return byChampion(puuid, champion.getKey());
     }
 
     @Override
