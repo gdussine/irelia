@@ -5,18 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import irelia.IreliaExtension;
+import irelia.IreliaIntegrationTest;
 import irelia.IreliaTestUtils;
 import irelia.core.Irelia;
 import irelia.data.account.Account;
 
-@Tag("APITest")
-@ExtendWith(IreliaExtension.class)
+@IreliaIntegrationTest
 public class AccountAPITests {
 
     @ParameterizedTest

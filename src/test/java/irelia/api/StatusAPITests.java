@@ -3,13 +3,12 @@ package irelia.api;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 
-import irelia.IreliaExtension;
+import irelia.IreliaIntegrationTest;
 import irelia.core.Irelia;
 import irelia.data.status.StatusPlatform;
 
-@ExtendWith(IreliaExtension.class)
+@IreliaIntegrationTest
 public class StatusAPITests {
 
     @Test

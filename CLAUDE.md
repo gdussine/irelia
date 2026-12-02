@@ -11,11 +11,11 @@ Irelia is a Java library wrapping the Riot Games API (League of Legends), plus D
 There is no Gradle wrapper in the repo (`gradlew` is gitignored); use the system `gradle` (9.x).
 
 ```
-gradle build                     # compile + test
+gradle build                     # compile + unit tests (no API key needed)
 gradle compileJava               # compile only
-gradle test                      # all tests (hit the live Riot API, see below)
-gradle test --tests "irelia.api.AccountAPITests"
-gradle test --tests "irelia.api.AccountAPITests.existingAccount"
+gradle test                      # unit tests only
+gradle integrationTest           # integration tests against the live Riot API (needs a key)
+gradle integrationTest --tests "irelia.api.AccountAPITests.existingAccount"
 gradle run                       # runs irelia.tools.Launcher.main (tools source set)
 gradle generateEnums             # regenerates Champions/QueueTypes (-Ptargets=champions,queues)
 gradle publishToMavenLocal       # publishes io.gdussine:irelia to ~/.m2
@@ -26,8 +26,8 @@ Dependency versions live in `gradle/libs.versions.toml` (version catalog). The `
 ## API key / tests
 
 - `ApiKey.load()` reads the key from the `RIOT_API_KEY` environment variable, or else from the classpath resource `secrets.properties` (property `apikey`, must start with `RGAPI`). Put it in `src/tools/resources/secrets.properties` (tools) and `src/test/resources/secrets.properties` (tests); all `*.properties` there are gitignored, and the jar task excludes `secrets.properties`.
-- Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), tagged `@Tag("APITest")`. `IreliaExtension` creates one started `Irelia` per test class and injects it as an `Irelia` method parameter. Without a valid key, `Irelia.start()` fails and every one of them fails.
-- Tests in `irelia.core`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed), run against `irelia.request.dispatch.FakeTransport`: `gradle test --tests "irelia.core.*" --tests "irelia.request.*" --tests "irelia.service.*"`.
+- Tests in `irelia.api` are integration tests against the real Riot API (EUW1, `Locale.FRANCE`), run by `gradle integrationTest` only. Annotate such a class with `@IreliaIntegrationTest` (tag `APITest` + `IreliaExtension`, which creates one started `Irelia` per test class and injects it as an `Irelia` method parameter); `test` excludes that tag. Without a valid key, `Irelia.start()` fails and every one of them fails. Riot occasionally answers 503 (e.g. champion rotations): rerun before suspecting the code.
+- Tests in `irelia.core`, `irelia.request` and `irelia.service` are unit tests (`@Tag("UnitTest")`, no key needed, `gradle test`), run against `irelia.request.dispatch.FakeTransport`.
 - `IreliaTestUtils.modelIsFull` reflectively asserts every `get*()` on a model is non-null.
 
 ## Architecture

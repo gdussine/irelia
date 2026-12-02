@@ -65,8 +65,26 @@ dependencies{
     testRuntimeOnly (libs.logback.classic)
 }
 
+// `test` runs the unit tests only (no API key needed), so `gradle build` works anywhere.
+tasks.test {
+    useJUnitPlatform {
+        excludeTags("APITest")
+    }
+}
+
+// Integration tests against the live Riot API: need a key (see ApiKey), never part of `build`.
+val integrationTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the @Tag(\"APITest\") tests against the live Riot API (needs a key)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("APITest")
+    }
+    shouldRunAfter(tasks.test)
+}
+
 tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
     testLogging {
         events("passed", "skipped", "failed", "standardOut", "standardError")
         showExceptions = true
