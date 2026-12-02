@@ -3,13 +3,11 @@ package irelia.tools;
 import java.io.InputStream;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.function.Consumer;
 
 import irelia.core.Irelia;
 import irelia.core.IreliaException;
 import irelia.core.Platform;
 import irelia.data.account.Account;
-import irelia.tools.lib.IreliaEnumBuilder;
 
 public class Launcher implements AutoCloseable {
 

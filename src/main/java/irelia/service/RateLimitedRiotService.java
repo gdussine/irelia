@@ -1,7 +1,7 @@
 package irelia.service;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
@@ -15,28 +15,20 @@ import irelia.request.queue.IreliaMethodQueue;
 
 public class RateLimitedRiotService extends RiotService {
 
-	private Map<String, IreliaMethodQueue> methodQueues = new HashMap<>();
+	private final Map<String, IreliaMethodQueue> methodQueues = new ConcurrentHashMap<>();
 
 	public RateLimitedRiotService() {
 	}
 
 	@Override
 	protected IreliaMethodQueue getIreliaQueue(String endpoint) {
-		IreliaMethodQueue result = methodQueues.get(endpoint);
-		if (result == null) {
-			result = new IreliaMethodQueue(irelia, endpoint, this);
-			this.irelia.getQueueManager().start(result);
-			methodQueues.put(endpoint, result);
-		}
-		return result;
-
+		return methodQueues.computeIfAbsent(endpoint,
+				e -> this.irelia.getQueueManager().start(new IreliaMethodQueue(irelia, e)));
 	}
 
 	public void stop() throws IreliaException {
-	}
-
-	public void disconnectQueue(IreliaMethodQueue queue){
-		methodQueues.remove(queue.getEndpoint());
+		// The queues threads are interrupted by the queue manager, which fails their pending requests.
+		methodQueues.clear();
 	}
 
 	protected <T> RiotRequest<T> createAPIRequest(TypeReference<T> type, Region region, String uri, Object... args) {

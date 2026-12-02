@@ -22,14 +22,24 @@ public class RiotRequestRates {
         this.update(headers.firstValue(limitHeaderName).orElse(null), headers.firstValue(countHeaderName).orElse(null));
 	}
 
+	/**
+	 * Updates the rates from the limit and count headers. Responses without these
+	 * headers (some errors, service rate limits) keep the previous state. If the
+	 * number of rate windows changes, the rates are rebuilt.
+	 */
 	public void update(String limitHeaders, String countHeaders) {
+		if (limitHeaders == null || countHeaders == null || limitHeaders.isBlank() || countHeaders.isBlank())
+			return;
 		String[] limitHeaderArray = limitHeaders.split(",");
 		String[] countHeaderArray = countHeaders.split(",");
-		if (rates == null) {
-			rates = new ArrayList<>();
+		if (limitHeaderArray.length != countHeaderArray.length)
+			return;
+		if (rates == null || rates.size() != limitHeaderArray.length) {
+			List<RiotRequestRateObject> newRates = new ArrayList<>();
 			for (int i = 0; i < limitHeaderArray.length; i++) {
-				rates.add(new RiotRequestRateObject(limitHeaderArray[i], countHeaderArray[i]));
+				newRates.add(new RiotRequestRateObject(limitHeaderArray[i], countHeaderArray[i]));
 			}
+			rates = newRates;
 		} else
 			for (int i = 0; i < countHeaderArray.length; i++) {
 				rates.get(i).update(limitHeaderArray[i], countHeaderArray[i]);
@@ -50,7 +60,7 @@ public class RiotRequestRates {
 
 	@Override
 	public String toString() {
-		return rates.toString();
+		return String.valueOf(rates);
 	}
 
 }

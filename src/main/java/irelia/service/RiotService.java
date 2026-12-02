@@ -3,6 +3,9 @@ package irelia.service;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 
@@ -20,6 +23,11 @@ import irelia.request.exceptions.RiotResponseException;
 import irelia.request.queue.IreliaQueue;
 
 public class RiotService {
+
+	private static final int TOO_MANY_REQUESTS = 429;
+	private static final int MAX_RETRIES = 3;
+	private static final String RETRY_AFTER_HEADER = "Retry-After";
+	private static final long DEFAULT_RETRY_DELAY_MS = 1000;
 
 	protected Irelia irelia;
 	protected RiotDataMapper mapper;
@@ -67,12 +75,35 @@ public class RiotService {
 	}
 
 	protected <X> CompletableFuture<RiotResponse<X>> sendAsync(RiotRequest<X> request) {
+		return this.sendAsync(request, 0);
+	}
+
+	private <X> CompletableFuture<RiotResponse<X>> sendAsync(RiotRequest<X> request, int attempt) {
 		this.getIreliaQueue(request.getEndpoint()).put(request);
-		return request.getFuture().thenApply(response -> {
+		return request.getFuture().thenCompose(response -> {
+			if (response.statusCode() == TOO_MANY_REQUESTS && attempt < MAX_RETRIES) {
+				long delay = retryAfterMillis(response);
+				this.log.warn("Request \"{}\" rate limited (429), retry {}/{} in {} ms", request, attempt + 1,
+						MAX_RETRIES, delay);
+				Executor delayed = CompletableFuture.delayedExecutor(delay, TimeUnit.MILLISECONDS);
+				return CompletableFuture.supplyAsync(() -> this.sendAsync(request.retry(), attempt + 1), delayed)
+						.thenCompose(Function.identity());
+			}
 			if (response.statusCode() / 100 > 2)
 				throw new RiotResponseException(response);
-			return response;
+			return CompletableFuture.completedFuture(response);
 		});
+	}
+
+	private long retryAfterMillis(RiotResponse<?> response) {
+		try {
+			return response.headers().firstValue(RETRY_AFTER_HEADER)
+					.map(value -> Long.parseLong(value.trim()) * 1000)
+					.filter(value -> value >= 0)
+					.orElse(DEFAULT_RETRY_DELAY_MS);
+		} catch (NumberFormatException e) {
+			return DEFAULT_RETRY_DELAY_MS;
+		}
 	}
 
 	public <X> CompletableFuture<X> getRiotObject(RiotRequest<X> request) {

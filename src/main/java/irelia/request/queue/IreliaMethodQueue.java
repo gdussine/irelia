@@ -6,24 +6,20 @@ import irelia.core.Irelia;
 import irelia.request.core.RiotRequest;
 import irelia.request.core.RiotResponse;
 import irelia.request.rate.RiotRequestRates;
-import irelia.service.RateLimitedRiotService;
 
+/**
+ * Per-endpoint queue enforcing the method rate limit. It lives until Irelia
+ * stops (no idle auto-shutdown, which could lose requests).
+ */
 public class IreliaMethodQueue extends IreliaQueue {
 
     private final RiotRequestRates rates;
     private final String endpoint;
-    private RateLimitedRiotService service;
 
-    public IreliaMethodQueue(Irelia irelia, String endpoint, RateLimitedRiotService service) {
+    public IreliaMethodQueue(Irelia irelia, String endpoint) {
         super(irelia);
         this.endpoint = endpoint;
-        this.service = service;
         rates = new RiotRequestRates("x-method-rate-limit", "x-method-rate-limit-count");
-    }
-
-    @Override
-    public RiotRequest<?> get() throws InterruptedException {
-        return queue.poll(Math.max(5, rates.getMaxiumTime()), TimeUnit.SECONDS);
     }
 
     @Override
@@ -32,15 +28,10 @@ public class IreliaMethodQueue extends IreliaQueue {
     }
 
     @Override
-    public <X> void onRequestSend(RiotRequest<X>  request) {
+    public <X> void onRequestSend(RiotRequest<X> request) {
         irelia.getQueueManager().getScheduler().schedule(() -> {
             irelia.getAppQueue().put(request);
         }, rates.getWaitingTime(), TimeUnit.MILLISECONDS);
-    }
-
-    @Override
-    public void onStopped() {
-        service.disconnectQueue(this);
     }
 
     @Override
