@@ -86,8 +86,12 @@ public class RiotService {
 				return CompletableFuture.supplyAsync(() -> this.sendAsync(request.retry(), attempt + 1), delayed)
 						.thenCompose(Function.identity());
 			}
-			if (response.statusCode() / 100 > 2)
-				throw new RiotResponseException(response);
+			if (response.statusCode() / 100 > 2) {
+				RiotResponseException error = new RiotResponseException(response);
+				if (error.isServerError()) // Riot is failing: visible in the logs even if the caller swallows it
+					this.log.warn(error.getMessage());
+				throw error;
+			}
 			return CompletableFuture.completedFuture(response);
 		});
 	}

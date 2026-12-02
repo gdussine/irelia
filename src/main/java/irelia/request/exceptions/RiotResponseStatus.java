@@ -1,5 +1,9 @@
 package irelia.request.exceptions;
 
+/**
+ * Labels of the status codes documented by Riot. Other codes may still be answered: {@link #byCode(int)} then
+ * returns {@code null}, use {@link RiotResponseException#getCode()} for the raw code.
+ */
 public enum RiotResponseStatus {
 
     REP_200(200, "OK"),
