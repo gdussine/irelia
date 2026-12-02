@@ -198,10 +198,6 @@ public class Irelia implements RiotAPI, AutoCloseable {
 		return state;
 	}
 
-	public IreliaDispatcher getDispatcher() {
-		return dispatcher;
-	}
-
 	public IreliaContext getContext() {
 		return context;
 	}
@@ -216,10 +212,6 @@ public class Irelia implements RiotAPI, AutoCloseable {
 
 	public Platform getPlatform() {
 		return context.platform();
-	}
-
-	public HttpClient getHttp() {
-		return http;
 	}
 
 	public Locale getLocale() {
