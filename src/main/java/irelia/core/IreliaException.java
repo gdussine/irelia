@@ -12,6 +12,7 @@ public class IreliaException extends RuntimeException{
     private static final String ALREADY_STOPPED = "Irelia is stopped and cannot be restarted: build a new instance";
     private static final String REQUEST_FAILED = "Fail to contact endpoint %s";
     private static final String STOPPED = "Irelia stopped before the request %s completed";
+    private static final String UNREADABLE = "Unreadable response of %s, expected %s";
 
     public IreliaException(String message){
         super(message);
@@ -51,6 +52,11 @@ public class IreliaException extends RuntimeException{
 
     public static IreliaException stopped(Object request){
         return new IreliaException(STOPPED.formatted(request));
+    }
+
+    /** The response body cannot be mapped to the expected type (malformed JSON, incompatible type...). */
+    public static IreliaException unreadableResponse(Object request, Object expectedType, Throwable cause){
+        return new IreliaException(UNREADABLE.formatted(request, expectedType), cause);
     }
 
     

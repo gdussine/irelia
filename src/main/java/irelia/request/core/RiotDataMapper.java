@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 
+import irelia.core.IreliaException;
+
 public class RiotDataMapper {
 
     /** Shared by every mapper, so each unknown property is logged once per process. */
@@ -23,14 +25,19 @@ public class RiotDataMapper {
             .build();
 
     public <T> T asRiotDTO(RiotResponse<T> response) {
-        return read(response.body(), response.getRequest().getType());
+        return read(response.body(), response.getRequest().getType(), response.getRequest());
     }
 
+    /** @throws IreliaException if the body cannot be mapped to {@code type} */
     public <T> T read(byte[] body, TypeReference<T> type) {
+        return read(body, type, "body");
+    }
+
+    private <T> T read(byte[] body, TypeReference<T> type, Object source) {
         try {
             return mapper.readValue(body, type);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw IreliaException.unreadableResponse(source, type.getType().getTypeName(), e);
         }
     }
 
