@@ -50,7 +50,7 @@ public class IreliaEnumBuilder {
     public void buildChampions() throws Exception {
         build("ddragon", "Champions", ChampionInfo.class,
                 () -> irelia.ddragon().getDDragon().join().champions(),
-                x -> "\n\t%s(%s,\"%s\")".formatted(x.getKey(), x.getValue().key(), x.getValue().name()));
+                x -> "\n\t%s(%s,\"%s\")".formatted(x.getKey(), x.getValue().key(), javaString(x.getValue().name())));
     }
 
     public void buildQueueTypes() throws Exception {
@@ -59,14 +59,26 @@ public class IreliaEnumBuilder {
                     Map<String, QueueInfo> map = new HashMap<>();
                     irelia.community().queue().join().stream().forEach(x -> {
                         if (x.name().equals("Custom") || x.gameSelectPriority() > 0) {
-                            String key = "QUEUE_%s_%d".formatted(
-                                    x.shortName().replace(" ", "_").replaceAll("[/\\(\\)\\:/]", "").toUpperCase(),
-                                    x.id());
+                            String key = "QUEUE_%s_%d".formatted(identifier(x.shortName()), x.id());
                             map.put(key, x);
                         }
                     });
                     return map;
                 },
-                x -> "\n\t%s(%d,\"%s\")".formatted(x.getKey(), x.getValue().id(), x.getValue().name()));
+                x -> "\n\t%s(%d,\"%s\")".formatted(x.getKey(), x.getValue().id(), javaString(x.getValue().name())));
+    }
+
+    /**
+     * An upper-case Java identifier part: spaces become {@code _} and {@code / ( ) :} are dropped, as in the
+     * existing constants ({@code "Ranked Solo/Duo"} gives {@code RANKED_SOLODUO}); any other invalid character
+     * ({@code -}, {@code '}, accents...) becomes {@code _}.
+     */
+    static String identifier(String text) {
+        return text.replace(" ", "_").replaceAll("[/():]", "").replaceAll("[^A-Za-z0-9_]", "_").toUpperCase();
+    }
+
+    /** The text escaped to fit in a Java string literal. */
+    static String javaString(String text) {
+        return text.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }
